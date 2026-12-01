@@ -21,7 +21,7 @@ Codex、Claude Code 等受支持 Agent 中做过的工作。
 | **当前版本** | [v1.4.1](https://github.com/HarryHeYu/dsh-sessionflow/releases/tag/v1.4.1) · DSH 0.1.5-rc.3 / 0.2.0-rc.2 / 0.2.1-alpha.4 / 0.2.1-rc.5 / 0.2.2-alpha.2（工具调用已跑通）· Node ≥ 22.19 · bridge schema 1 |
 | **已知限制** | 由 Agent 发起的 native resume **尚未**验证 —— 见 [验证状态](#验证状态) |
 
-> **已发布：** Plugin 1.4.1 与 Core `v1.6.3` / `v1.6.1` / `v1.6.0` 配套支持可选的 `repo` 参数；在 Core `v1.5.0` 上该参数会返回清晰的 `INCOMPATIBLE`。下面的安装命令固定到已发布的 `v1.4.1` Tag 与当前 Core `v1.6.3` 版本。
+> **已发布：** Plugin 1.4.1 与 Core `v1.6.3` / `v1.6.2` / `v1.6.1` / `v1.6.0` 配套支持可选的 `repo` 参数；在 Core `v1.5.0` 上该参数会返回清晰的 `INCOMPATIBLE`。下面的安装命令固定到已发布的 `v1.4.1` Tag 与当前 Core `v1.6.3` 版本。
 
 不是"又一个 session 管理器"，而是把 sessionFlow 的接续层以七个 tool 的形式提供给 DSH。
 
@@ -78,7 +78,7 @@ sessionFlow core 才能回答任何问题。本插件不会引入第三个。
 
 | | 来自哪里 | 安装 |
 |---|---|---|
-| **核心** — sessionFlow | **GitHub tag**；不在 PyPI | `pipx install "voyager[all] @ git+…@v1.6.2"` |
+| **核心** — sessionFlow | **GitHub tag**；不在 PyPI | `pipx install "voyager[all] @ git+…@v1.6.3"` |
 | **插件** — 本仓库 | **DSH 的插件机制**；不在 npm | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1` |
 
 先装核心：没有它，七个工具照样注册，但每次调用都会失败并指名缺的那个二进制。
@@ -95,7 +95,7 @@ sessionFlow core 才能回答任何问题。本插件不会引入第三个。
 ```sh
 # 1. 核心（pin 到本插件版本实测过的发布 tag）
 pipx install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.6.3"
-voyager --version     # 应当输出 1.6.2
+voyager --version     # 应当输出 1.6.3
 voyager scan
 voyager doctor        # 确认核心能跑，并报告 bridge schema 1
 
@@ -239,7 +239,7 @@ tool 原样透传该 dict。
 对着真实核心和临时索引）。模型**自主选择**工具曾在历史 **six-tool surface** 的真实回合中被观察到；当前七工具 surface 只有非模型验证，没有真实 Agent 可见性证据，也**没有**可重复的端到端套件——见[验证状态](#验证状态)和 [canonical verification matrix](https://github.com/HarryHeYu/sessionFlow/blob/main/docs/verification-matrix.md)。
 
 
-> 核心 **v1.6.2 已发布**，也是下面安装命令实际安装的版本。当前组合是插件
+> 核心 **v1.6.3 是当前发布版本**，也是下面安装命令实际安装的版本。当前组合是插件
 > **v1.4.1** 配核心 **v1.6.3**；插件 v1.4.1 仍兼容核心 v1.6.2 和 v1.6.1；`repo` 参数需要
 > 核心 v1.6.0 或更新版本。第七个 tool 需要核心 v1.5.0 的 `evidence_verify` op。
 > `0.2.1-rc.5`（`next`）与 `0.2.2-alpha.2`（`alpha`）两个渠道 1.2.0 已接纳。

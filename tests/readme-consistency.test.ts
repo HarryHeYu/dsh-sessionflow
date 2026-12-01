@@ -25,6 +25,7 @@ const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
 // candidate tree package.json is ahead of this; the pre-tag patch flips
 // both install pins and this constant together with the version bump.
 const PUBLISHED_RELEASE = '1.4.1';
+const RECOMMENDED_CORE_RELEASE = '1.6.3';
 
 /** Lines are CRLF in EN and LF in ZH; never let that leak into an assertion. */
 function lines(s: string): string[] {
@@ -56,6 +57,35 @@ function currentRelease(s: string, marker: RegExp): string {
   const m = /releases\/tag\/v(\d+\.\d+\.\d+)/.exec(line);
   assert.ok(m, 'current-release row must link to a tag');
   return m[1];
+}
+
+/** Current-state claim only; historical compatibility rows are not parsed. */
+function recommendedCore(s: string): string | undefined {
+  const m = /(?:plugin|插件)\s+`1\.4\.1`\s+(?:pairs with Core|与核心)\s+`v(\d+\.\d+\.\d+)`/.exec(s);
+  return m?.[1];
+}
+
+function coreInstallPins(s: string): string[] {
+  const out = new Set<string>();
+  // Full install commands and the abbreviated install table both count.
+  for (const m of s.matchAll(/sessionFlow\.git@v(\d+\.\d+\.\d+)/g)) out.add(m[1]);
+  for (const m of s.matchAll(/git\+…@v(\d+\.\d+\.\d+)/g)) out.add(m[1]);
+  return [...out].sort();
+}
+
+function declaredVersionChecks(s: string): string[] {
+  const out: string[] = [];
+  for (const line of lines(s)) {
+    const m = /voyager --version[^\r\n]*?(?:must print|应当输出)\s*(\d+\.\d+\.\d+)/.exec(line);
+    if (m) out.push(m[1]);
+  }
+  return out;
+}
+
+function pluginInstallPins(s: string): string[] {
+  const out = new Set<string>();
+  for (const m of s.matchAll(/github:HarryHeYu\/dsh-sessionflow#v(\d+\.\d+\.\d+)/g)) out.add(m[1]);
+  return [...out].sort();
 }
 
 test('both READMEs name the published release, not the candidate version', () => {
@@ -154,5 +184,22 @@ test('plugin install commands pin the published tag or an explicit developer ref
       assert.ok(!commands.includes(`#v${pkg.version}`),
         'an untagged candidate must not be offered as an installable tag');
     }
+  }
+});
+
+test('both READMEs state the same current Core and Plugin baseline', () => {
+  // Historical old versions are allowed in compatibility tables and release
+  // records. Only these publish-facing current-state claims are pinned.
+  for (const [label, s] of [['README.md', en], ['README.zh-CN.md', zh]] as const) {
+    assert.equal(currentRelease(s, /\*\*Current release\*\*|\*\*当前版本\*\*/), PUBLISHED_RELEASE,
+      `${label}: current Plugin release`);
+    assert.equal(recommendedCore(s), RECOMMENDED_CORE_RELEASE,
+      `${label}: recommended Core`);
+    assert.deepEqual(coreInstallPins(s), [RECOMMENDED_CORE_RELEASE],
+      `${label}: Core install pin`);
+    assert.deepEqual(declaredVersionChecks(s), [RECOMMENDED_CORE_RELEASE],
+      `${label}: voyager --version check`);
+    assert.deepEqual(pluginInstallPins(s), [PUBLISHED_RELEASE],
+      `${label}: Plugin install pin`);
   }
 });
