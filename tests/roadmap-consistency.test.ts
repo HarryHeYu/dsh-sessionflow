@@ -72,3 +72,12 @@ test('the roadmap keeps Windows and model-driven selection honest', () => {
   assert.ok(!/current seven-tool[^\n]{0,80}LIVE VERIFIED/i.test(roadmap),
     'non-model cold-start CI is not model-driven LIVE evidence');
 });
+
+test('the roadmap does not call macOS CI absent', () => {
+  const line = findLine(/^\| macOS CI \|/);
+  assert.match(line, /PARTIAL/);
+  assert.match(line, /package\/install smoke on py3\.13/);
+  assert.match(line, /full pytest matrix is not present/);
+  assert.ok(!/\*\*absent\*\*/.test(line),
+    'package smoke exists, so macOS CI is not wholly absent');
+});
