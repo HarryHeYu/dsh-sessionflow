@@ -17,13 +17,13 @@ them as tools inside DSH.
 |---|---|
 | **What it is** | A thin DSH plugin that exposes the sessionFlow continuity layer as seven `sessionflow_*` tools. |
 | **Why use it** | Work started in Codex, Claude Code, Grok or ZCode does not have to stop at the agent boundary — pick it back up inside DSH with the goal, files, commands and open items intact. |
-| **Install** | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.0` — [details](#install). Needs a working model provider **and** the sessionFlow core. |
+| **Install** | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1` — [details](#install). Needs a working model provider **and** the sessionFlow core. |
 | **Try it** | Ask in plain language: *"Continue the work I was doing in Claude Code on this repo."* Full walkthrough: [5-minute Quick Start](https://github.com/HarryHeYu/sessionFlow/blob/main/docs/QUICKSTART.md). Reproducible [continuity proof demo](https://github.com/HarryHeYu/sessionFlow/blob/main/examples/continuity-proof/README.md). |
-| **Current release** | [v1.4.0](https://github.com/HarryHeYu/dsh-sessionflow/releases/tag/v1.4.0) · DSH 0.1.5-rc.3 / 0.2.0-rc.2 / 0.2.1-alpha.4 / 0.2.1-rc.5 / 0.2.2-alpha.2 (tool calls answered) · Node ≥ 22.19 · bridge schema 1 |
+| **Current release** | [v1.4.1](https://github.com/HarryHeYu/dsh-sessionflow/releases/tag/v1.4.1) · DSH 0.1.5-rc.3 / 0.2.0-rc.2 / 0.2.1-alpha.4 / 0.2.1-rc.5 / 0.2.2-alpha.2 (tool calls answered) · Node ≥ 22.19 · bridge schema 1 |
 | **Privacy** | The core and plugin are local-only: no account, no telemetry, no plugin network calls. The DSH model provider you configure is a separate boundary — [details](#what-stays-local) |
 | **Known limitation** | Native resume by an agent is **not verified** — see [verification status](#verification-status) |
 
-> **Release:** Plugin 1.4.0 is compatible with Core `v1.6.2`, `v1.6.1` and `v1.6.0` for the optional `repo` argument; with Core `v1.5.0`, that argument returns a clear `INCOMPATIBLE`. The install commands below pin the published `v1.4.0` tag and the current Core `v1.6.2` release.
+> **Release:** Plugin 1.4.1 is compatible with Core `v1.6.3`, `v1.6.1` and `v1.6.0` for the optional `repo` argument; with Core `v1.5.0`, that argument returns a clear `INCOMPATIBLE`. The install commands below pin the published `v1.4.1` tag and the current Core `v1.6.3` release.
 
 Not "yet another session manager" — sessionFlow's continuity layer, exposed to
 DSH as seven tools.
@@ -121,12 +121,13 @@ an older one is refused by name rather than misbehaving silently.
 
 | plugin | core | bridge schema |
 |---|---|---|
+| **1.4.1** | `v1.6.3`, `v1.6.2`, `v1.6.1`, `v1.6.0`, or `v1.5.0` without `repo` | `1` |
 | **1.4.0** | `v1.6.2`, `v1.6.1`, `v1.6.0`, or `v1.5.0` without `repo` | `1` |
 | 1.3.0 | `v1.5.0` | `1` |
 | 1.2.0 | `v1.3.1` | `1` |
 | 1.1.0 | `v1.3.0` | `1` |
 
-**The two repos are versioned independently** — plugin `1.4.0` pairs with Core
+**The two repos are versioned independently** — plugin `1.4.1` pairs with Core
 `v1.6.2` and remains compatible with `v1.6.1` and `v1.6.0`; the previous pairing was plugin
 `1.3.0` with Core `v1.5.0`. The
 numbers are not meant to match.
@@ -146,8 +147,8 @@ see [verification status](#verification-status) and the prompt-shape note at the
 top. Do not read "the tools work" as "the model will always reach for them".
 
 > **Core v1.6.2 is released and is what the pin below installs.** The current
-> pairing is plugin **v1.4.0** against core **v1.6.2**; the `repo` argument needs
-> Core `v1.6.0` or newer. Plugin v1.4.0 remains compatible with Core v1.6.1 and v1.6.0. The seventh tool needs Core `v1.5.0`'s `evidence_verify` op. If you run
+> pairing is plugin **v1.4.1** against core **v1.6.3**; the `repo` argument needs
+> Core `v1.6.0` or newer. Plugin v1.4.1 remains compatible with Core v1.6.2, v1.6.1 and v1.6.0. The seventh tool needs Core `v1.5.0`'s `evidence_verify` op. If you run
 > DSH `0.2.1-rc.5` (next) or `0.2.2-alpha.2` (alpha), 1.2.0 already admits
 > them. Historical note: Core **v1.3.1** (additive over v1.3.0) added
 > evidence references inside bundle text and the `voyager evidence`
@@ -165,7 +166,7 @@ is deliberately not on a package registry:
 | | Where it comes from | Install |
 |---|---|---|
 | **Core** — sessionFlow | a **GitHub tag**; not on PyPI | `pipx install "voyager[all] @ git+…@v1.6.2"` |
-| **Plugin** — this repo | **DSH's plugin mechanism**; not on npm | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.0` |
+| **Plugin** — this repo | **DSH's plugin mechanism**; not on npm | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1` |
 
 Install the core first: without it the seven tools still register, but every call
 fails with a message naming the missing binary.
@@ -187,24 +188,24 @@ Two things people get wrong here:
 The core first, pinned to the release this plugin version was tested against:
 
 ```sh
-pipx install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.6.2"
+pipx install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.6.3"
 voyager --version     # must print 1.6.2
 voyager scan          # build the index from your real agent history
 voyager doctor        # confirm the core runs and reports bridge schema 1
 ```
 
-No `pipx`? `python -m pip install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.6.2"`
+No `pipx`? `python -m pip install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.6.3"`
 works too. `python -m pip` is deliberate: on Windows `pip` is often not on `PATH`
 while `python` is.
 
 Then the plugin, pinned to the released tag:
 
 ```sh
-dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.0
+dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1
 dsh --profile web
 ```
 
-The `#v1.4.0` suffix matters. DSH passes the specifier to pnpm unchanged, and
+The `#v1.4.1` suffix matters. DSH passes the specifier to pnpm unchanged, and
 pnpm resolves a bare `github:owner/repo` to the repository's **default branch
 HEAD** (`main`), not to the newest tag or Release. Verified with pnpm 11.22.0:
 a bare `github:` specifier follows `main`, `#<tag>` resolves to that tag's peeled
@@ -473,7 +474,7 @@ Uninstall it and install from the sessionFlow repository instead.
 The plugin is not on npm. Use the GitHub specifier instead:
 
 ```sh
-dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.0
+dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1
 ```
 
 **`add` fails with `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`.**
