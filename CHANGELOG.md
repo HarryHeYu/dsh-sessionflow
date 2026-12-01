@@ -11,6 +11,16 @@ release is in `docs/release-<version>.md`.
 
 - Landing pages now identify this repository as the DSH integration for sessionFlow, link the public causal demo, and scope local/no-telemetry wording to the core and plugin rather than the configured model provider. Historical live-verification documents now carry a current-status banner.
 
+## [1.4.1] — 2026-12-01
+
+### Fixed
+- `runJson()` now reads the structured JSON failure envelope emitted by Core R21 on stdout and uses its `error_code`/`error` as the `
+  `CLI_FAILED` detail, instead of showing an empty detail when stderr is empty. The stderr fallback is preserved for older cores.
+
+### Compatibility
+- Bridge schema stays `1`; the seven-tool surface and DSH-facing error category (`CLI_FAILED`) are unchanged. No peer range or Core schema dependency changed.
+- Core v1.6.3 is the recommended companion. Core v1.6.2 remains supported; on it this detail extraction is simply unused.
+
 ## [1.4.0] — 2026-11-22
 
 ### Added
