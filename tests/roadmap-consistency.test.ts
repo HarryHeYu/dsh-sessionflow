@@ -1,6 +1,6 @@
 // The roadmap must not describe already-shipped cross-repo work as blocked.
 //
-// Core v1.5.0 and plugin v1.3.0 are released. A roadmap that still says the
+// Core v1.6.3 and plugin v1.4.1 are released. A roadmap that still says the
 // seventh tool is "not implemented" sends contributors to redo closed work and
 // hides the fact that the bridge schema never changed.
 
@@ -21,7 +21,7 @@ function findLine(pattern: RegExp): string {
 
 test('the roadmap names the released seven-tool pairing', () => {
   assert.match(roadmap, /seven `sessionflow_\*` tools/);
-  const pairing = findLine(/Current pairing — Core `v1\.5\.0` × Plugin `v1\.3\.0`/);
+  const pairing = findLine(/Current pairing — Core `v1\.6\.3` × Plugin `v1\.4\.1`/);
   assert.match(pairing, /\*\*RELEASED\*\*/);
   assert.match(pairing, /seven tools/i);
   assert.match(pairing, /bridge schema 1/);
@@ -57,4 +57,18 @@ test('the roadmap does not present the v1.3.1 era as current', () => {
   assert.ok(
     !/Core v1\.3\.1 release[^\n]*\|[^\n]*current/i.test(roadmap),
     'Core v1.3.1 is history; the current release is Core v1.5.0');
+});
+
+test('the roadmap records real-core CI coverage without overclaiming', () => {
+  const line = findLine(/^\| Real-core bridge regression in CI/);
+  assert.match(line, /DONE \/ INTEGRATION_TESTED/);
+  assert.match(line, /cold-start\.yml/);
+  assert.ok(!/not covered/.test(line), 'real-core CI must not be called uncovered');
+});
+
+test('the roadmap keeps Windows and model-driven selection honest', () => {
+  assert.match(roadmap, /Windows cold-start remains absent/);
+  assert.match(roadmap, /current seven-tool model-driven DSH selection remains NOT VERIFIED/i);
+  assert.ok(!/current seven-tool[^\n]{0,80}LIVE VERIFIED/i.test(roadmap),
+    'non-model cold-start CI is not model-driven LIVE evidence');
 });

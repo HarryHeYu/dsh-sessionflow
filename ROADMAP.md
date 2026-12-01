@@ -15,6 +15,16 @@ Verification levels used below: `UNIT_TESTED`, `INTEGRATION_TESTED`,
 `LIVE_VERIFIED`, `NOT_VERIFIED`, `BLOCKED`. A feature is not "done" until its
 level is stated.
 
+> **Current baseline (2026-12-01).** Core `v1.6.3` × Plugin `v1.4.1` is the
+> published recommended pairing. R20–R21 reliability fixes are released; the
+> bridge remains schema 1 with seven tools. Core-side structural DSH provenance
+> classifier and DSH display-state fix are implemented; real-index store-level
+> provenance acceptance remains NOT VERIFIED. Real-core bridge integration is
+> covered by `cold-start.yml` and plugin tests on Linux across pinned DSH host
+> versions, with GitHub ref-resolution checks. Windows cold-start remains absent.
+> Current seven-tool model-driven DSH selection remains NOT VERIFIED; non-model
+> cold-start CI does not promote it to LIVE_VERIFIED.
+
 ---
 
 ## Milestone A — Correctness & release
@@ -28,9 +38,9 @@ lying.
 | Core v1.3.1 release (DSH v4 discovery, UTF-8 stdout, short CJK search) | core | **RELEASED** — tag `v1.3.1` (`81d7e3b`), GitHub Release published 2026-11-11, wheel + sdist attached | The stdin fix ([Core PR #19](https://github.com/HarryHeYu/sessionFlow/pull/19), `15723c1`), the `api serve` parser fix and the hard-coded test path fix ([sessionFlow#20](https://github.com/HarryHeYu/sessionFlow/issues/20), `b64e964`) are merged and shipped. Full tests, artifact SHA-256, upgrade path and Plugin `v1.2.0` pairing verified. Install `@v1.3.1`. |
 | Test-harness `VOYAGER_BIN` order leak (`bridge.test.ts`) | plugin | **CLOSED** — [PR #7](https://github.com/HarryHeYu/dsh-sessionflow/pull/7) squash-merged as `f39be17` (author @SunnyRad) | The three mechanics tests now restore all three env keys; a hermetic whole-file regression pins it. Verified against real Core 1.3.1: 33 pass / 0 skipped. [#6](https://github.com/HarryHeYu/dsh-sessionflow/issues/6) is closed. |
 | Close out plugin issue #1 with the first release that contains the fixes | plugin | **CLOSED** | [#1](https://github.com/HarryHeYu/dsh-sessionflow/issues/1) closed with the shipped version named explicitly (Core `v1.3.1`), not just a commit. |
-| Current pairing — Core `v1.5.0` × Plugin `v1.3.0` | both | **RELEASED** (Core 2026-11-14, plugin 2026-11-15) | Seven tools, additive Core `evidence_verify` op, bridge schema 1; no second verification implementation in the plugin. |
+| Current pairing — Core `v1.6.3` × Plugin `v1.4.1` | both | **RELEASED** (2026-12-01) | Seven tools, bridge schema 1; R21 structured CLI failure detail extraction with Core v1.6.3; backward-compatible patch pair. |
 | Release/documentation consistency | both | **DONE** for maintained docs | Core CI runs `scripts/check_consistency.py --strict`; the plugin pins the current pairing, seven-tool wording and false-blocker wording in offline tests. |
-| Real-core bridge regression in CI | plugin | **not covered** | CI uses stubs only. A job that installs a pinned core and runs the integration subset is missing. |
+| Real-core bridge regression in CI | plugin | **DONE / INTEGRATION_TESTED** (Linux) | `cold-start.yml` checks out and installs real Core, builds Plugin, runs a real bridge call across pinned DSH host versions, and performs GitHub ref-resolution checks. Non-model only; no DSH credential or model-driven selection. |
 
 ## Milestone B — Provider & provenance
 
@@ -41,8 +51,8 @@ came from.
 |---|---|---|
 | OpenCode adapter (read-only SQLite, v2 + legacy schema) | core | **MERGED**, `UNIT_VERIFIED`; only v2.0.29 on Windows gated; no real v2.2.x observed |
 | WorkBuddy adapter (read-only JSONL) | core | **MERGED** to main `04e04ff`, `UNIT_VERIFIED`; tenth provider; no native resume, startup hook or transcript writer |
-| Clarify DSH audit state (`NOT_FOUND_IN_CURRENT_AUDIT` vs `installed`) | core | open (Core #14) — display/summary only, the detection itself is correct |
-| DSH provenance classifier | core | open (Core #13) — must use structural fields only; `UNKNOWN` when there is no evidence |
+| Clarify DSH audit state (`NOT_FOUND_IN_CURRENT_AUDIT` vs `installed`) | core | **FIXED on main after v1.5.0** — `installation_state`, `capability_state`, `capability_scope` expose separate facts |
+| DSH provenance classifier | core | **IMPLEMENTED / UNIT+FIXTURE VERIFIED** — `dsh_origin` / `CLASSIFIERS["dsh"]` use structural fields; real-index store-level acceptance **NOT VERIFIED** |
 | Capability matrix validation (declaration vs adapter denial) | core | partly done; `tests/test_capability_consistency.py` pins the ZCode case |
 
 ## Milestone C — Trustworthy continuation
@@ -61,11 +71,11 @@ something observed.
 
 | Item | Where | State |
 |---|---|---|
-| VS Code VSIX (Context Composer, timeline) | core | extension exists at 0.1.0; **no VSIX**, not on Marketplace |
+| VS Code VSIX (Context Composer, timeline) | core | VSIX package/install **VERIFIED in R16**; not on Marketplace; GUI activation and one-click E2E remain NOT VERIFIED |
 | macOS CI | core | **absent** — matrix is ubuntu + windows |
 | DSH stable/next/alpha canary | plugin | manual cold-start rows; no scheduled job |
 | Windows job for `cold-start.yml` | plugin | absent, and PR #5 changes Windows-relevant argv behaviour |
-| Docs/release automation | both | core has a consistency checker; plugin has none |
+| Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate |
 
 ---
 
@@ -74,14 +84,13 @@ something observed.
 These are deliberately small and bounded. Nothing here requires touching the
 database schema, the continuity engine, or the bridge protocol.
 
-### A1. Plugin: real-core integration job in CI
-- **Problem**: `npm test` uses stubs. Nothing proves the bridge still works
-  against a released core.
-- **Scope**: a CI job that installs a pinned `voyager` version, creates a demo
-  index, and runs the integration subset of the suite.
-- **Acceptance**: the job fails when the core's JSON shape changes; it does not
-  need network beyond installing the pinned core.
-- **Level**: `INTEGRATION_TESTED`. Difficulty: small.
+### A1. Plugin: real-core integration job in CI — delivered, kept for provenance
+- **Delivered**: `cold-start.yml` checks out and installs real Core, builds the
+  Plugin, runs a real bridge call across pinned DSH host versions, and performs
+  GitHub ref-resolution checks.
+- **Boundary that still holds**: Linux only; non-model; no DSH credential and no
+  current seven-tool model-driven selection evidence. Windows cold-start remains
+  a separate open item (A2).
 
 ### A2. Plugin: Windows job for cold-start
 - **Problem**: argv length and command-line quoting are platform-specific, and
@@ -90,23 +99,20 @@ database schema, the continuity engine, or the bridge protocol.
 - **Acceptance**: green on a fork PR after maintainer approval; no secrets.
 - **Level**: `INTEGRATION_TESTED`. Difficulty: small–medium.
 
-### B1. Core: DSH audit-state naming
-- **Problem**: `doctor` shows `NOT_FOUND_IN_CURRENT_AUDIT` next to
-  `installed: true`, which reads as "not installed".
-- **Scope**: display and summary semantics only. **Do not** change the DSH
-  detection path — it is correct.
-- **Acceptance**: installed-state and capability-state are visibly separate
-  facts; a test pins the wording.
-- **Level**: `UNIT_TESTED`. Difficulty: small.
+### B1. Core: DSH audit-state naming — delivered, kept for provenance
+- **Delivered**: `summary()` and `doctor` expose `installation_state`,
+  `capability_state` and `capability_scope`; `NOT_FOUND_IN_CURRENT_AUDIT` is a
+  capability-scoped state, not an installation claim.
+- **Level**: `UNIT_TESTED`.
 
-### B2. Core: DSH provenance classifier
-- **Problem**: DSH events have no classifier, so `origin` is always `unknown`.
-- **Scope**: read the DSH JSONL/zstd record structure and classify from
-  **structural fields only** (record type, explicit source flags). No text
-  heuristics, no model.
-- **Acceptance**: positive and negative synthetic cases; report the `UNKNOWN`
-  share alongside the accuracy, not instead of it.
-- **Level**: `UNIT_TESTED`. Difficulty: medium.
+### B2. Core: DSH provenance classifier — implemented, boundary retained
+- **Implemented**: `dsh_origin(...)` and `CLASSIFIERS["dsh"]` classify from
+  structural fields such as `data.source.kind`, with synthetic/fixture and
+  observed source-kind enumeration coverage.
+- **Boundary that still holds**: full real-index Adapter → Store → Enrich →
+  Coverage acceptance remains NOT VERIFIED without an authorized isolated real
+  index copy. Do not describe this as "DSH provenance complete".
+- **Level**: `UNIT_TESTED`.
 
 ### C1. Plugin: `sessionflow_evidence_verify` — delivered, kept for provenance
 - **Delivered**: Core v1.5.0 added the additive `evidence_verify` op; plugin v1.3.0 exposes the seventh tool through `callOp()`. Core #22 and Plugin #9 are closed.
@@ -149,27 +155,36 @@ consumer is accepted.
    are shipped; full tests, artifact SHA-256, upgrade path and Plugin `v1.2.0`
    pairing verified. Issue #1 and #6 are closed (see Milestone A).
 
-**P1 — current reliability work (Core main `04e04ff`)**
-- Core: OpenCode and WorkBuddy adapters are **MERGED / UNIT_VERIFIED**; no v2.2.x
-  or native-resume `LIVE_VERIFIED` claim is made.
-- Core: DSH audit-state naming (Core #14) and provenance classifier (Core #13)
-  are the next reliability items.
-- Plugin: bridge/tool contract maintenance and real-core contract tests remain
-  open; the current seven-tool contract is released in v1.3.0.
+**P1 — current reliability work (released baseline Core `676b0e0d` / Plugin `c2ce38dc`)**
+- Core: R20–R21 reliability fixes are RELEASED in v1.6.3 — structured CLI JSON
+  failures, `DB_READ_ONLY` / `DB_LOCKED`, same-holder lease refusal and
+  `switch --json`; no Store or Bridge schema change.
+- Core: DSH audit-state naming and the structural DSH provenance classifier are
+  implemented on main; real-index store-level provenance acceptance remains
+  NOT VERIFIED.
+- Plugin: bridge/tool contract maintenance and real-core contract tests are
+  covered on Linux by `cold-start.yml` and plugin tests; Windows cold-start
+  remains absent.
+- Plugin: the current seven-tool contract is RELEASED in v1.4.1; model-driven
+  DSH selection remains NOT VERIFIED.
 - Plugin: `sessionflow_evidence_verify` is **RELEASED** in v1.3.0; Core #22 and
   Plugin #9 are closed. Never re-implement verification here; a `MATCH` proves a
   reference, not a fact.
 
 **P2**
-- Native Resume live verification (keep `NOT_VERIFIED` until observed), VSIX,
-  macOS CI, DSH canary, and the Windows CI jobs (A2 / D2).
+- Native Resume live verification (keep `NOT_VERIFIED` until observed), VS Code
+  GUI activation / one-click E2E, macOS CI, DSH canary, and the Windows CI jobs
+  (A2 / D2). VSIX packaging/install is already VERIFIED in R16 and is not a
+  remaining packaging item.
 
 Claimable work is listed above and in the two repos' Issues. `help wanted` does
 not imply a deadline. The evidence-verify pair is closed:
 [Core #22](https://github.com/HarryHeYu/sessionFlow/issues/22) +
 [Plugin #9](https://github.com/HarryHeYu/dsh-sessionflow/issues/9). Plugin
 [#2](https://github.com/HarryHeYu/dsh-sessionflow/issues/2) remains a pointer;
-the technical work is tracked as Core #13 / #14. Core performance debt is
+its historical findings are addressed as follows: DSH display-state fix shipped;
+DSH provenance classifier implemented with real-index acceptance still NOT VERIFIED;
+OpenCode adapter merged and UNIT_VERIFIED. Core performance debt is
 [Core #12](https://github.com/HarryHeYu/sessionFlow/issues/12) — still open.
 
 ---
