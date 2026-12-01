@@ -502,6 +502,20 @@ test('a non-zero exit becomes CLI_FAILED carrying the exit code', async () => {
   );
 });
 
+test('a JSON failure envelope on stdout is preserved as CLI_FAILED detail', async () => {
+  // R21: Core --json failures are machine-readable on stdout and may leave
+  // stderr empty.  The bridge must not flatten that into a bare exit code.
+  resetBridgeCache();
+  await assert.rejects(
+    () => runJson(['merge', 'x'], stub('stub-r21-json-error.mjs')),
+    (e: unknown) =>
+      e instanceof VoyagerError &&
+      e.code === 'CLI_FAILED' &&
+      /exit code 1/.test(e.message) &&
+      /\[LEASE_HELD\] thread is leased to another holder/.test(e.detail ?? ''),
+  );
+});
+
 test('the compatibility gate rejects an older bridge schema', () => {
   assert.throws(
     () => assertCompatible({

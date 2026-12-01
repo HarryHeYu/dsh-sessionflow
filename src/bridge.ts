@@ -529,9 +529,28 @@ export async function runJson<T>(argv: string[], opts: BridgeOptions = {},
   const full = runOpts.jsonAlreadySet ? [...argv] : [...argv, '--json'];
   const { stdout, stderr, code } = await run(cmd, full, opts);
   if (code !== 0) {
+    // R21 Core --json failures are machine-readable on stdout and may leave
+    // stderr empty.  Prefer that envelope for the detail, but keep the
+    // existing CLI_FAILED mapping and the stderr fallback for older cores.
+    let detail = '';
+    try {
+      const payload = JSON.parse(stdout) as {
+        error?: unknown;
+        error_code?: unknown;
+      };
+      if (payload && typeof payload.error === 'string') {
+        const tag = typeof payload.error_code === 'string'
+          ? `[${payload.error_code}] `
+          : '';
+        detail = `${tag}${payload.error}`.slice(0, 400);
+      }
+    } catch {
+      // Non-JSON stdout is unchanged: fall back to stderr below.
+    }
+    if (!detail) detail = stderr.slice(0, 400);
     throw new VoyagerError('CLI_FAILED',
       `\`voyager ${argv.join(' ')}\` failed with exit code ${code}`,
-      stderr.slice(0, 400));
+      detail);
   }
   try {
     return JSON.parse(stdout) as T;
