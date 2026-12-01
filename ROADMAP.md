@@ -72,7 +72,7 @@ something observed.
 | Item | Where | State |
 |---|---|---|
 | VS Code VSIX (Context Composer, timeline) | core | VSIX package/install **VERIFIED in R16**; not on Marketplace; GUI activation and one-click E2E remain NOT VERIFIED |
-| macOS CI | core | **absent** — matrix is ubuntu + windows |
+| macOS CI | core | **PARTIAL** — Core `macos-smoke` runs package/install smoke on py3.13; full pytest matrix is not present |
 | DSH stable/next/alpha canary | plugin | manual cold-start rows; no scheduled job |
 | Windows job for `cold-start.yml` | plugin | absent, and PR #5 changes Windows-relevant argv behaviour |
 | Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate |
