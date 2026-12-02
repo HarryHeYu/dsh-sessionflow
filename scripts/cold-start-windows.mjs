@@ -11,7 +11,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
 const [spec, profile, corePython] = process.argv.slice(2);
 const coldRoot = process.env['COLD_ROOT'];
@@ -30,7 +30,11 @@ if (!coldRoot.includes(' ')) {
 // the same Node executable instead.
 function resolveDshLauncher() {
   if (process.platform !== 'win32') return { command: 'dsh', prefix: [] };
-  const globalRoot = join(dirname(process.execPath), 'node_modules');
+  const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  const shim = dirs.map((dir) => join(dir, 'dsh.cmd')).find(existsSync)
+    ?? dirs.map((dir) => join(dir, 'dsh.exe')).find(existsSync);
+  if (!shim) throw new Error('the globally installed dsh shim is not on PATH');
+  const globalRoot = join(dirname(shim), 'node_modules');
   const pkgRoot = join(globalRoot, '@deepseek-ai', 'dsh');
   const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
   const entry = typeof pkg.bin === 'string'

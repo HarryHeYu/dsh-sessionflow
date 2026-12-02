@@ -49,6 +49,8 @@ test('Windows cold-start uses both Core lanes and a spaces path', () => {
   assert.match(winScript, /shell:\s*false/);
   assert.match(winScript, /resolveDshLauncher/,
     'Windows must resolve the npm dsh bin without a shell');
+  assert.match(winScript, /dsh\.cmd/,
+    'Windows must locate the npm shim, not the Node executable directory');
   assert.match(winScript, /process\.execPath/,
     'the dsh bin must be launched by Node directly');
 });
