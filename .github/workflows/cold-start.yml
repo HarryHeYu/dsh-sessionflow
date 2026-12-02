@@ -221,6 +221,176 @@ jobs:
         working-directory: plugin
         run: npm pack --dry-run
 
+  released-core-integration:
+    name: plugin integration — released core v1.6.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CORE_LANE: released
+      EXPECTED_CORE_REF: v1.6.3
+      EXPECTED_CORE_VERSION: 1.6.3
+      EXPECTED_SCHEMA: "1"
+      SESSIONFLOW_CORE_CONTRACT: "1"
+      VOYAGER_PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Check out the released Core
+        uses: actions/checkout@v4
+        with:
+          repository: HarryHeYu/sessionFlow
+          ref: ${{ env.EXPECTED_CORE_REF }}
+          path: core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.HOST_NODE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.HOST_PYTHON }}
+
+      - name: Install the pinned released Core
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -e ./core
+          python -m voyager.cli --version
+
+      - name: Build and run the released-Core contract
+        working-directory: plugin
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          node --experimental-strip-types --test tests/core-compatibility.test.ts
+
+  core-main-integration:
+    name: plugin integration — core main
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CORE_LANE: main
+      EXPECTED_CORE_REF: main
+      EXPECTED_CORE_VERSION: 1.6.3
+      EXPECTED_SCHEMA: "1"
+      SESSIONFLOW_CORE_CONTRACT: "1"
+      VOYAGER_PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Check out Core main
+        uses: actions/checkout@v4
+        with:
+          repository: HarryHeYu/sessionFlow
+          ref: ${{ env.EXPECTED_CORE_REF }}
+          path: core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.HOST_NODE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.HOST_PYTHON }}
+
+      - name: Install Core main
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -e ./core
+          python -m voyager.cli --version
+
+      - name: Build and run the Core-main contract
+        working-directory: plugin
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          node --experimental-strip-types --test tests/core-compatibility.test.ts
+
+  windows-cold-start:
+    name: windows cold-start (${{ matrix.label }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { core_ref: v1.6.3, label: released-core, lane: released }
+          - { core_ref: main, label: core-main, lane: main }
+    env:
+      HOST_DSH: "@deepseek-ai/dsh@0.2.1-rc.5"
+      HOST_PNPM: "pnpm@11.22.0"
+      HOST_NODE: "22.22.2"
+      HOST_PYTHON: "3.13"
+      CORE_LANE: ${{ matrix.lane }}
+      EXPECTED_CORE_REF: ${{ matrix.core_ref }}
+      EXPECTED_CORE_VERSION: 1.6.3
+      EXPECTED_SCHEMA: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Check out Core for this lane
+        uses: actions/checkout@v4
+        with:
+          repository: HarryHeYu/sessionFlow
+          ref: ${{ matrix.core_ref }}
+          path: core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.HOST_NODE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.HOST_PYTHON }}
+
+      - name: Install the pinned host toolchain
+        shell: pwsh
+        run: |
+          npm install -g "$env:HOST_DSH" "$env:HOST_PNPM"
+          node --version
+          pnpm --version
+          $dshVersion = dsh --version | Out-String
+          Write-Output $dshVersion
+          if (-not $dshVersion.Contains("0.2.1-rc.5")) { throw "dsh version did not resolve to 0.2.1-rc.5" }
+          if (Get-Command voyager -ErrorAction SilentlyContinue) { throw "voyager is already on PATH — runner is not clean" }
+
+      - name: Install Core from this lane
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ./core
+          python -m voyager.cli --version
+
+      - name: Build the plugin
+        working-directory: plugin
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build
+
+      - name: Windows cold-start with a spaces path
+        working-directory: plugin
+        shell: pwsh
+        env:
+          COLD_ROOT: ${{ github.workspace }}\session flow test\${{ matrix.label }}
+        run: node scripts/cold-start-windows.mjs "github:HarryHeYu/dsh-sessionflow#v1.4.1" "cold-${{ matrix.label }}" python
+
+      - name: Windows path, UTF-8 and failure contract
+        working-directory: plugin
+        shell: pwsh
+        env:
+          SESSIONFLOW_TEST_TMPDIR: ${{ runner.temp }}
+        run: node --experimental-strip-types --test tests/platform-contract.test.ts
+
   install-ref-semantics:
     # The README now pins `github:owner/repo#<published tag>`. Prove the three
     # pnpm shorthand forms against the live repository on Linux with the
