@@ -47,6 +47,10 @@ test('Windows cold-start uses both Core lanes and a spaces path', () => {
   assert.doesNotMatch(winScript, /shell:\s*true/,
     'the Windows gate must not hide argv bugs behind a shell');
   assert.match(winScript, /shell:\s*false/);
+  assert.match(winScript, /resolveDshLauncher/,
+    'Windows must resolve the npm dsh bin without a shell');
+  assert.match(winScript, /process\.execPath/,
+    'the dsh bin must be launched by Node directly');
 });
 
 test('compatibility contract is machine-readable without a new protocol file', () => {

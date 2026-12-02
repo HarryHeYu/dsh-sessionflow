@@ -11,7 +11,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const [spec, profile, corePython] = process.argv.slice(2);
 const coldRoot = process.env['COLD_ROOT'];
@@ -23,6 +23,23 @@ if (!coldRoot.includes(' ')) {
   console.error('COLD_ROOT must contain a space so argv quoting is actually tested');
   process.exit(2);
 }
+
+// On Windows npm installs a `dsh.cmd` shim.  Node's spawnSync with shell:false
+// cannot resolve that shim by bare name, and using a shell parent would hide
+// the argv bugs this gate exists to catch.  Run the package's JS bin directly with
+// the same Node executable instead.
+function resolveDshLauncher() {
+  if (process.platform !== 'win32') return { command: 'dsh', prefix: [] };
+  const globalRoot = join(dirname(process.execPath), 'node_modules');
+  const pkgRoot = join(globalRoot, '@deepseek-ai', 'dsh');
+  const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
+  const entry = typeof pkg.bin === 'string'
+    ? pkg.bin
+    : pkg.bin?.dsh ?? Object.values(pkg.bin ?? {})[0];
+  if (!entry) throw new Error('the globally installed DSH package has no bin entry');
+  return { command: process.execPath, prefix: [join(pkgRoot, entry)] };
+}
+const dshLauncher = resolveDshLauncher();
 
 const dshHome = join(coldRoot, 'dshhome');
 const work = join(coldRoot, 'work');
@@ -36,7 +53,8 @@ const baseEnv = {
 };
 
 function run(command, args, extra = {}) {
-  const result = spawnSync(command, args, {
+  const resolved = command === 'dsh' ? dshLauncher : { command, prefix: [] };
+  const result = spawnSync(resolved.command, [...resolved.prefix, ...args], {
     cwd: extra.cwd ?? work,
     env: { ...baseEnv, ...(extra.env ?? {}) },
     encoding: 'utf8',
