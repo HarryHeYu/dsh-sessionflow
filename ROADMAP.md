@@ -15,15 +15,17 @@ Verification levels used below: `UNIT_TESTED`, `INTEGRATION_TESTED`,
 `LIVE_VERIFIED`, `NOT_VERIFIED`, `BLOCKED`. A feature is not "done" until its
 level is stated.
 
-> **Current baseline (2026-12-01).** Core `v1.6.3` × Plugin `v1.4.1` is the
+> **Current baseline (2026-12-02).** Core `v1.6.3` × Plugin `v1.4.1` is the
 > published recommended pairing. R20–R21 reliability fixes are released; the
 > bridge remains schema 1 with seven tools. Core-side structural DSH provenance
 > classifier and DSH display-state fix are implemented; real-index store-level
 > provenance acceptance remains NOT VERIFIED. Real-core bridge integration is
-> covered by `cold-start.yml` and plugin tests on Linux across pinned DSH host
-> versions, with GitHub ref-resolution checks. Windows cold-start remains absent.
+> covered by `cold-start.yml` across pinned DSH host versions, with separate
+> released Core `v1.6.3` and Core main lanes on Linux and Windows. Windows
+> cold-start is `INTEGRATION_TESTED` for both lanes. Controlled executable
+> identity keeps ambient `voyager` out of those conclusions.
 > Current seven-tool model-driven DSH selection remains NOT VERIFIED; non-model
-> cold-start CI does not promote it to LIVE_VERIFIED.
+> integration CI does not promote it to LIVE_VERIFIED.
 
 ---
 
@@ -38,9 +40,9 @@ lying.
 | Core v1.3.1 release (DSH v4 discovery, UTF-8 stdout, short CJK search) | core | **RELEASED** — tag `v1.3.1` (`81d7e3b`), GitHub Release published 2026-11-11, wheel + sdist attached | The stdin fix ([Core PR #19](https://github.com/HarryHeYu/sessionFlow/pull/19), `15723c1`), the `api serve` parser fix and the hard-coded test path fix ([sessionFlow#20](https://github.com/HarryHeYu/sessionFlow/issues/20), `b64e964`) are merged and shipped. Full tests, artifact SHA-256, upgrade path and Plugin `v1.2.0` pairing verified. Install `@v1.3.1`. |
 | Test-harness `VOYAGER_BIN` order leak (`bridge.test.ts`) | plugin | **CLOSED** — [PR #7](https://github.com/HarryHeYu/dsh-sessionflow/pull/7) squash-merged as `f39be17` (author @SunnyRad) | The three mechanics tests now restore all three env keys; a hermetic whole-file regression pins it. Verified against real Core 1.3.1: 33 pass / 0 skipped. [#6](https://github.com/HarryHeYu/dsh-sessionflow/issues/6) is closed. |
 | Close out plugin issue #1 with the first release that contains the fixes | plugin | **CLOSED** | [#1](https://github.com/HarryHeYu/dsh-sessionflow/issues/1) closed with the shipped version named explicitly (Core `v1.3.1`), not just a commit. |
-| Current pairing — Core `v1.6.3` × Plugin `v1.4.1` | both | **RELEASED** (2026-12-01) | Seven tools, bridge schema 1; R21 structured CLI failure detail extraction with Core v1.6.3; backward-compatible patch pair. |
+| Current pairing — Core `v1.6.3` × Plugin `v1.4.1` | both | **RELEASED** (2026-12-01) | Seven tools, bridge schema 1; R21 structured CLI failure detail extraction with Core v1.6.3; backward-compatible patch pair. R22 CI integration is `MERGED` on Plugin `main` (`d328ecb`); no new release. |
 | Release/documentation consistency | both | **DONE** for maintained docs | Core CI runs `scripts/check_consistency.py --strict`; the plugin pins the current pairing, seven-tool wording and false-blocker wording in offline tests. |
-| Real-core bridge regression in CI | plugin | **DONE / INTEGRATION_TESTED** (Linux) | `cold-start.yml` checks out and installs real Core, builds Plugin, runs a real bridge call across pinned DSH host versions, and performs GitHub ref-resolution checks. Non-model only; no DSH credential or model-driven selection. |
+| Real-core bridge regression in CI | plugin | **DONE / INTEGRATION_TESTED** (Linux + Windows) | `cold-start.yml` checks out and installs real Core on released `v1.6.3` and main lanes, builds Plugin, runs a real bridge call across pinned DSH host versions, and performs GitHub ref-resolution checks. Controlled executable identity prevents ambient `voyager` from satisfying a lane. Non-model only; no DSH credential or model-driven selection. |
 
 ## Milestone B — Provider & provenance
 
@@ -74,8 +76,8 @@ something observed.
 | VS Code VSIX (Context Composer, timeline) | core | VSIX package/install **VERIFIED in R16**; not on Marketplace; GUI activation and one-click E2E remain NOT VERIFIED |
 | macOS CI | core | **PARTIAL** — Core `macos-smoke` runs package/install smoke on py3.13; full pytest matrix is not present |
 | DSH stable/next/alpha canary | plugin | manual cold-start rows; no scheduled job |
-| Windows job for `cold-start.yml` | plugin | absent, and PR #5 changes Windows-relevant argv behaviour |
-| Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate |
+| Windows job for `cold-start.yml` | plugin | **INTEGRATION_TESTED** — released Core v1.6.3 lane INTEGRATION_TESTED; Core main lane INTEGRATION_TESTED | `windows-latest` installs and loads the plugin under a profile path containing spaces; argv arrays with `shell:false` cover spaces, Chinese/emoji and failure categories. |
+| Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate. R22 CI run `46937137199` gates released-core, Core-main and Windows lanes. |
 
 ---
 
@@ -88,16 +90,20 @@ database schema, the continuity engine, or the bridge protocol.
 - **Delivered**: `cold-start.yml` checks out and installs real Core, builds the
   Plugin, runs a real bridge call across pinned DSH host versions, and performs
   GitHub ref-resolution checks.
-- **Boundary that still holds**: Linux only; non-model; no DSH credential and no
-  current seven-tool model-driven selection evidence. Windows cold-start remains
-  a separate open item (A2).
+- **Boundary that still holds**: non-model; no DSH credential and no current
+  seven-tool model-driven selection evidence. Runtime tool definitions and
+  Bridge schema 1 were not changed.
 
-### A2. Plugin: Windows job for cold-start
-- **Problem**: argv length and command-line quoting are platform-specific, and
-  CI is `ubuntu-latest` only.
-- **Scope**: add a `windows-latest` leg (install + load + one tool call).
-- **Acceptance**: green on a fork PR after maintainer approval; no secrets.
-- **Level**: `INTEGRATION_TESTED`. Difficulty: small–medium.
+### A2. Plugin: Windows job for cold-start — delivered, kept for provenance
+- **Delivered**: `windows-latest` installs and loads the plugin under a profile
+  path containing spaces for both released Core `v1.6.3` and Core main. Child
+  processes use argv arrays with `shell:false`; UTF-8, structured failures,
+  stderr fallback, malformed stdout and timeout cleanup are covered.
+- **Boundary that still holds**: non-model; no DSH credential and no current
+  seven-tool model-driven selection evidence. VS Code Extension Host and Native
+  Resume remain NOT VERIFIED.
+- **Level**: `INTEGRATION_TESTED`. Controlled executable identity keeps the
+  ambient host `voyager` out of both lanes.
 
 ### B1. Core: DSH audit-state naming — delivered, kept for provenance
 - **Delivered**: `summary()` and `doctor` expose `installation_state`,
@@ -163,8 +169,8 @@ consumer is accepted.
   implemented on main; real-index store-level provenance acceptance remains
   NOT VERIFIED.
 - Plugin: bridge/tool contract maintenance and real-core contract tests are
-  covered on Linux by `cold-start.yml` and plugin tests; Windows cold-start
-  remains absent.
+  covered on Linux and Windows by `cold-start.yml` and plugin tests, with
+  released Core `v1.6.3` and Core main separated into controlled lanes.
 - Plugin: the current seven-tool contract is RELEASED in v1.4.1; model-driven
   DSH selection remains NOT VERIFIED.
 - Plugin: `sessionflow_evidence_verify` is **RELEASED** in v1.3.0; Core #22 and
@@ -173,9 +179,9 @@ consumer is accepted.
 
 **P2**
 - Native Resume live verification (keep `NOT_VERIFIED` until observed), VS Code
-  GUI activation / one-click E2E, macOS CI, DSH canary, and the Windows CI jobs
-  (A2 / D2). VSIX packaging/install is already VERIFIED in R16 and is not a
-  remaining packaging item.
+  GUI activation / one-click E2E, macOS CI and the DSH canary job. Windows
+  cold-start integration (A2) is delivered; VSIX packaging/install is already
+  VERIFIED in R16 and is not a remaining packaging item.
 
 Claimable work is listed above and in the two repos' Issues. `help wanted` does
 not imply a deadline. The evidence-verify pair is closed:

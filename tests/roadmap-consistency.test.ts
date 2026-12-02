@@ -66,11 +66,15 @@ test('the roadmap records real-core CI coverage without overclaiming', () => {
   assert.ok(!/not covered/.test(line), 'real-core CI must not be called uncovered');
 });
 
-test('the roadmap keeps Windows and model-driven selection honest', () => {
-  assert.match(roadmap, /Windows cold-start remains absent/);
+test('the roadmap records Windows integration without overclaiming model use', () => {
+  assert.match(roadmap, /cold-start is `INTEGRATION_TESTED`/);
+  assert.match(roadmap, /released Core v1\.6\.3 lane INTEGRATION_TESTED/);
+  assert.match(roadmap, /Core main lane INTEGRATION_TESTED/);
   assert.match(roadmap, /current seven-tool model-driven DSH selection remains NOT VERIFIED/i);
   assert.ok(!/current seven-tool[^\n]{0,80}LIVE VERIFIED/i.test(roadmap),
-    'non-model cold-start CI is not model-driven LIVE evidence');
+    'non-model integration CI is not model-driven LIVE evidence');
+  assert.ok(!/Windows cold-start remains absent/.test(roadmap),
+    'Windows cold-start is now delivered');
 });
 
 test('the roadmap does not call macOS CI absent', () => {
