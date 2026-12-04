@@ -26,8 +26,8 @@ level is stated.
 > CI identity guard that prints and verifies Python, voyager module path, Core
 > SHA/tree, version and schema; post-merge run `47342444712` is green.
 > Controlled executable identity keeps ambient `voyager` out of those
-> conclusions. Current seven-tool model-driven DSH selection remains NOT
-> VERIFIED; non-model integration CI does not promote it to LIVE_VERIFIED.
+> conclusions. Current seven-tool model-driven DSH selection remains NOT VERIFIED;
+> non-model integration CI does not promote it to LIVE_VERIFIED.
 
 ---
 
