@@ -15,17 +15,19 @@ Verification levels used below: `UNIT_TESTED`, `INTEGRATION_TESTED`,
 `LIVE_VERIFIED`, `NOT_VERIFIED`, `BLOCKED`. A feature is not "done" until its
 level is stated.
 
-> **Current baseline (2026-12-02).** Core `v1.6.3` × Plugin `v1.4.1` is the
+> **Current baseline (2026-12-04).** Core `v1.6.3` × Plugin `v1.4.1` is the
 > published recommended pairing. R20–R21 reliability fixes are released; the
 > bridge remains schema 1 with seven tools. Core-side structural DSH provenance
 > classifier and DSH display-state fix are implemented; real-index store-level
 > provenance acceptance remains NOT VERIFIED. Real-core bridge integration is
 > covered by `cold-start.yml` across pinned DSH host versions, with separate
 > released Core `v1.6.3` and Core main lanes on Linux and Windows. Windows
-> cold-start is `INTEGRATION_TESTED` for both lanes. Controlled executable
-> identity keeps ambient `voyager` out of those conclusions.
-> Current seven-tool model-driven DSH selection remains NOT VERIFIED; non-model
-> integration CI does not promote it to LIVE_VERIFIED.
+> cold-start is `INTEGRATION_TESTED` for both lanes. R22 PR #31 added an explicit
+> CI identity guard that prints and verifies Python, voyager module path, Core
+> SHA/tree, version and schema; post-merge run `47342444712` is green.
+> Controlled executable identity keeps ambient `voyager` out of those
+> conclusions. Current seven-tool model-driven DSH selection remains NOT
+> VERIFIED; non-model integration CI does not promote it to LIVE_VERIFIED.
 
 ---
 
@@ -40,9 +42,9 @@ lying.
 | Core v1.3.1 release (DSH v4 discovery, UTF-8 stdout, short CJK search) | core | **RELEASED** — tag `v1.3.1` (`81d7e3b`), GitHub Release published 2026-11-11, wheel + sdist attached | The stdin fix ([Core PR #19](https://github.com/HarryHeYu/sessionFlow/pull/19), `15723c1`), the `api serve` parser fix and the hard-coded test path fix ([sessionFlow#20](https://github.com/HarryHeYu/sessionFlow/issues/20), `b64e964`) are merged and shipped. Full tests, artifact SHA-256, upgrade path and Plugin `v1.2.0` pairing verified. Install `@v1.3.1`. |
 | Test-harness `VOYAGER_BIN` order leak (`bridge.test.ts`) | plugin | **CLOSED** — [PR #7](https://github.com/HarryHeYu/dsh-sessionflow/pull/7) squash-merged as `f39be17` (author @SunnyRad) | The three mechanics tests now restore all three env keys; a hermetic whole-file regression pins it. Verified against real Core 1.3.1: 33 pass / 0 skipped. [#6](https://github.com/HarryHeYu/dsh-sessionflow/issues/6) is closed. |
 | Close out plugin issue #1 with the first release that contains the fixes | plugin | **CLOSED** | [#1](https://github.com/HarryHeYu/dsh-sessionflow/issues/1) closed with the shipped version named explicitly (Core `v1.3.1`), not just a commit. |
-| Current pairing — Core `v1.6.3` × Plugin `v1.4.1` | both | **RELEASED** (2026-12-01) | Seven tools, bridge schema 1; R21 structured CLI failure detail extraction with Core v1.6.3; backward-compatible patch pair. R22 CI integration is `MERGED` on Plugin `main` (`d328ecb`); no new release. |
+| Current pairing — Core `v1.6.3` × Plugin `v1.4.1` | both | **RELEASED** (2026-12-01) | Seven tools, bridge schema 1; R21 structured CLI failure detail extraction with Core v1.6.3; backward-compatible patch pair. R22 CI integration is `MERGED` on Plugin `main` (`d328ecb`, later identity-guard PR #31 `e7cec2d`); no new release. |
 | Release/documentation consistency | both | **DONE** for maintained docs | Core CI runs `scripts/check_consistency.py --strict`; the plugin pins the current pairing, seven-tool wording and false-blocker wording in offline tests. |
-| Real-core bridge regression in CI | plugin | **DONE / INTEGRATION_TESTED** (Linux + Windows) | `cold-start.yml` checks out and installs real Core on released `v1.6.3` and main lanes, builds Plugin, runs a real bridge call across pinned DSH host versions, and performs GitHub ref-resolution checks. Controlled executable identity prevents ambient `voyager` from satisfying a lane. Non-model only; no DSH credential or model-driven selection. |
+| Real-core bridge regression in CI | plugin | **DONE / INTEGRATION_TESTED** (Linux + Windows) | `cold-start.yml` checks out and installs real Core on released `v1.6.3` and main lanes, builds Plugin, runs a real bridge call across pinned DSH host versions, and performs GitHub ref-resolution checks. PR #31 also prints and verifies Python, voyager module path, Core SHA/tree, version and schema in each lane. Controlled executable identity prevents ambient `voyager` from satisfying a lane. Non-model only; no DSH credential or model-driven selection. |
 
 ## Milestone B — Provider & provenance
 
@@ -77,7 +79,7 @@ something observed.
 | macOS CI | core | **PARTIAL** — Core `macos-smoke` runs package/install smoke on py3.13; full pytest matrix is not present |
 | DSH stable/next/alpha canary | plugin | manual cold-start rows; no scheduled job |
 | Windows job for `cold-start.yml` | plugin | **INTEGRATION_TESTED** — released Core v1.6.3 lane INTEGRATION_TESTED; Core main lane INTEGRATION_TESTED | `windows-latest` installs and loads the plugin under a profile path containing spaces; argv arrays with `shell:false` cover spaces, Chinese/emoji and failure categories. |
-| Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate. R22 CI run `46937137199` gates released-core, Core-main and Windows lanes. |
+| Docs/release automation | both | Core has `check_consistency.py --strict`; Plugin has offline README consistency tests and a release-artifact README provenance gate. R22 PR #31 gates released-core, Core-main and Windows lanes with explicit Core identity proof; post-merge run `47342444712` is green. |
 
 ---
 
