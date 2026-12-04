@@ -259,6 +259,10 @@ jobs:
           python -m pip install -e ./core
           python -m voyager.cli --version
 
+      - name: Print and verify Core identity
+        working-directory: plugin
+        run: python scripts/check-core-identity.py
+
       - name: Build and run the released-Core contract
         working-directory: plugin
         run: |
@@ -304,6 +308,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ./core
           python -m voyager.cli --version
+
+      - name: Print and verify Core identity
+        working-directory: plugin
+        run: python scripts/check-core-identity.py
 
       - name: Build and run the Core-main contract
         working-directory: plugin
@@ -369,6 +377,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ./core
           python -m voyager.cli --version
+
+      - name: Print and verify Core identity
+        working-directory: plugin
+        shell: pwsh
+        run: python scripts/check-core-identity.py
 
       - name: Build the plugin
         working-directory: plugin
