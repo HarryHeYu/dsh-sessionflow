@@ -1,6 +1,6 @@
 // The roadmap must not describe already-shipped cross-repo work as blocked.
 //
-// Core v1.6.3 and plugin v1.4.1 are released. A roadmap that still says the
+// Core v1.7.0 and plugin v1.4.1 are released. A roadmap that still says the
 // seventh tool is "not implemented" sends contributors to redo closed work and
 // hides the fact that the bridge schema never changed.
 
@@ -21,7 +21,7 @@ function findLine(pattern: RegExp): string {
 
 test('the roadmap names the released seven-tool pairing', () => {
   assert.match(roadmap, /seven `sessionflow_\*` tools/);
-  const pairing = findLine(/Current pairing — Core `v1\.6\.3` × Plugin `v1\.4\.1`/);
+  const pairing = findLine(/Current pairing — Core `v1\.7\.0` × Plugin `v1\.4\.1`/);
   assert.match(pairing, /\*\*RELEASED\*\*/);
   assert.match(pairing, /seven tools/i);
   assert.match(pairing, /bridge schema 1/);
@@ -68,7 +68,7 @@ test('the roadmap records real-core CI coverage without overclaiming', () => {
 
 test('the roadmap records Windows integration without overclaiming model use', () => {
   assert.match(roadmap, /cold-start is `INTEGRATION_TESTED`/);
-  assert.match(roadmap, /released Core v1\.6\.3 lane INTEGRATION_TESTED/);
+  assert.match(roadmap, /released Core v1\.7\.0 lane INTEGRATION_TESTED/);
   assert.match(roadmap, /Core main lane INTEGRATION_TESTED/);
   assert.match(roadmap, /current seven-tool model-driven DSH selection remains NOT VERIFIED/i);
   assert.ok(!/current seven-tool[^\n]{0,80}LIVE VERIFIED/i.test(roadmap),

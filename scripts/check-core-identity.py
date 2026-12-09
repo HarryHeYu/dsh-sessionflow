@@ -11,7 +11,7 @@ lane = os.environ.get("CORE_LANE", "released")
 expected_ref = os.environ.get("EXPECTED_CORE_REF", "")
 expected_version = (
     os.environ.get("EXPECTED_VERSION")
-    or os.environ.get("EXPECTED_CORE_VERSION", "1.6.3")
+    or os.environ.get("EXPECTED_CORE_VERSION", "1.7.0")
 )
 expected_schema = int(os.environ.get("EXPECTED_SCHEMA", "1"))
 core_dir = Path(os.environ.get("CORE_DIR", "../core")).resolve()
