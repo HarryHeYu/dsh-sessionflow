@@ -1,6 +1,6 @@
 // The roadmap must not describe already-shipped cross-repo work as blocked.
 //
-// Core v1.7.0 and plugin v1.4.1 are released. A roadmap that still says the
+// Core v1.8.0 and plugin v1.4.1 are released. A roadmap that still says the
 // seventh tool is "not implemented" sends contributors to redo closed work and
 // hides the fact that the bridge schema never changed.
 

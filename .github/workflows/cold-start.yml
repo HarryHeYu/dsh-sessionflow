@@ -222,13 +222,13 @@ jobs:
         run: npm pack --dry-run
 
   released-core-integration:
-    name: plugin integration — released core v1.7.0
+    name: plugin integration — released core v1.8.0
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       CORE_LANE: released
-      EXPECTED_CORE_REF: v1.7.0
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_REF: v1.8.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
       SESSIONFLOW_CORE_CONTRACT: "1"
       VOYAGER_PYTHON: python
@@ -278,7 +278,7 @@ jobs:
     env:
       CORE_LANE: main
       EXPECTED_CORE_REF: main
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
       SESSIONFLOW_CORE_CONTRACT: "1"
       VOYAGER_PYTHON: python
@@ -329,7 +329,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { core_ref: v1.7.0, label: released-core, lane: released }
+          - { core_ref: v1.8.0, label: released-core, lane: released }
           - { core_ref: main, label: core-main, lane: main }
     env:
       HOST_DSH: "@deepseek-ai/dsh@0.2.1-rc.5"
@@ -338,7 +338,7 @@ jobs:
       HOST_PYTHON: "3.13"
       CORE_LANE: ${{ matrix.lane }}
       EXPECTED_CORE_REF: ${{ matrix.core_ref }}
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
     steps:
       - uses: actions/checkout@v4

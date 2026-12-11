@@ -4,7 +4,7 @@
  * Opt in from CI with SESSIONFLOW_CORE_CONTRACT=1.  The normal `npm test`
  * suite skips it so an ordinary contributor does not need a installed Core.
  * Each lane passes its own expectation via env; the same assertions run for
- * released Core v1.7.0 and for Core main.
+ * released Core v1.8.0 and for Core main.
  */
 
 // FIRST: redirect HOME/USERPROFILE/APPDATA/LOCALAPPDATA at a throwaway dir.
@@ -24,7 +24,7 @@ import {
 
 const RUN = process.env['SESSIONFLOW_CORE_CONTRACT'] === '1';
 const LANE = process.env['CORE_LANE'] ?? 'released';
-const EXPECTED_VERSION = process.env['EXPECTED_CORE_VERSION'] ?? '1.7.0';
+const EXPECTED_VERSION = process.env['EXPECTED_CORE_VERSION'] ?? '1.8.0';
 const EXPECTED_SCHEMA = Number(process.env['EXPECTED_SCHEMA'] ?? '1');
 const PYTHON = process.env['VOYAGER_PYTHON'] ?? 'python';
 

@@ -25,12 +25,12 @@ const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
 const pluginTest = readFileSync(join(REPO, 'tests', 'plugin.test.ts'), 'utf8');
 
 test('the workflow separates released-core and core-main lanes', () => {
-  assert.match(workflow, /name: plugin integration — released core v1\.7\.0/);
+  assert.match(workflow, /name: plugin integration — released core v1\.8\.0/);
   assert.match(workflow, /name: plugin integration — core main/);
   assert.match(workflow, /CORE_LANE: released/);
   assert.match(workflow, /CORE_LANE: main/);
-  assert.match(workflow, /EXPECTED_CORE_REF: v1\.7\.0/);
-  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.7\.0/);
+  assert.match(workflow, /EXPECTED_CORE_REF: v1\.8\.0/);
+  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.0/);
   assert.match(workflow, /EXPECTED_SCHEMA: "1"/);
   assert.match(workflow, /ref: \$\{\{ env\.EXPECTED_CORE_REF \}\}/,
     'the released lane must actually check out the pinned Core ref');
@@ -38,7 +38,7 @@ test('the workflow separates released-core and core-main lanes', () => {
 
 test('Windows cold-start uses both Core lanes and a spaces path', () => {
   assert.match(workflow, /name: windows cold-start \(\$\{\{ matrix\.label \}\}\)/);
-  assert.match(workflow, /core_ref: v1\.7\.0, label: released-core/);
+  assert.match(workflow, /core_ref: v1\.8\.0, label: released-core/);
   assert.match(workflow, /core_ref: main, label: core-main/);
   assert.match(workflow, /session flow test/,
     'Windows scratch must include a path with spaces');
@@ -57,7 +57,7 @@ test('Windows cold-start uses both Core lanes and a spaces path', () => {
 
 test('compatibility contract is machine-readable without a new protocol file', () => {
   assert.equal(pkg.version, '1.4.1');
-  assert.match(readme, /Core v1\.7\.0 is the current released Core/);
+  assert.match(readme, /Core v1\.8\.0 is the current released Core/);
   assert.match(bridge, /REQUIRED_SCHEMA_VERSION\s*=\s*1/);
   assert.equal(existsSync(join(REPO, 'tests', 'core-compatibility.test.ts')), true);
   for (const name of [
