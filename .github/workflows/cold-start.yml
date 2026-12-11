@@ -228,7 +228,7 @@ jobs:
     env:
       CORE_LANE: released
       EXPECTED_CORE_REF: v1.8.0
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
       SESSIONFLOW_CORE_CONTRACT: "1"
       VOYAGER_PYTHON: python
@@ -278,7 +278,7 @@ jobs:
     env:
       CORE_LANE: main
       EXPECTED_CORE_REF: main
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
       SESSIONFLOW_CORE_CONTRACT: "1"
       VOYAGER_PYTHON: python
@@ -338,7 +338,7 @@ jobs:
       HOST_PYTHON: "3.13"
       CORE_LANE: ${{ matrix.lane }}
       EXPECTED_CORE_REF: ${{ matrix.core_ref }}
-      EXPECTED_CORE_VERSION: 1.7.0
+      EXPECTED_CORE_VERSION: 1.8.0
       EXPECTED_SCHEMA: "1"
     steps:
       - uses: actions/checkout@v4

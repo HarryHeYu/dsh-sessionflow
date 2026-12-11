@@ -30,7 +30,7 @@ test('the workflow separates released-core and core-main lanes', () => {
   assert.match(workflow, /CORE_LANE: released/);
   assert.match(workflow, /CORE_LANE: main/);
   assert.match(workflow, /EXPECTED_CORE_REF: v1\.8\.0/);
-  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.7\.0/);
+  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.0/);
   assert.match(workflow, /EXPECTED_SCHEMA: "1"/);
   assert.match(workflow, /ref: \$\{\{ env\.EXPECTED_CORE_REF \}\}/,
     'the released lane must actually check out the pinned Core ref');
