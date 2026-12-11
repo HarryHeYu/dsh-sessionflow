@@ -31,6 +31,8 @@ test('the workflow separates released-core and core-main lanes', () => {
   assert.match(workflow, /CORE_LANE: main/);
   assert.match(workflow, /EXPECTED_CORE_REF: v1\.8\.0/);
   assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.0/);
+  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.1/,
+    'the main lane must expect the current Core main version');
   assert.match(workflow, /EXPECTED_SCHEMA: "1"/);
   assert.match(workflow, /ref: \$\{\{ env\.EXPECTED_CORE_REF \}\}/,
     'the released lane must actually check out the pinned Core ref');
@@ -38,8 +40,8 @@ test('the workflow separates released-core and core-main lanes', () => {
 
 test('Windows cold-start uses both Core lanes and a spaces path', () => {
   assert.match(workflow, /name: windows cold-start \(\$\{\{ matrix\.label \}\}\)/);
-  assert.match(workflow, /core_ref: v1\.8\.0, label: released-core/);
-  assert.match(workflow, /core_ref: main, label: core-main/);
+  assert.match(workflow, /core_ref: v1\.8\.0, core_version: 1\.8\.0, label: released-core/);
+  assert.match(workflow, /core_ref: main, core_version: 1\.8\.1, label: core-main/);
   assert.match(workflow, /session flow test/,
     'Windows scratch must include a path with spaces');
   assert.match(workflow, /cold-start-windows\.mjs/);
