@@ -49,6 +49,20 @@ MUTATIONS: List[Dict[str, object]] = [
         "test": "tests/r30-surface.test.ts",
         "grep": "R30 T8d",
     },
+    {
+        "name": "M11",
+        "description": "plugin reimplements the planner",
+        "replacements": [(
+            "src/tools/current-work.ts",
+            "import { defineTool } from '@deepseek-ai/dsh-tools';\n",
+            "import { defineTool } from '@deepseek-ai/dsh-tools';\n"
+            "const plan_continuation = 1;  // MUTATION\n"
+            "void plan_continuation;\n",
+            1,
+        )],
+        "test": "tests/r30-surface.test.ts",
+        "grep": "R30 T8c",
+    },
 ]
 
 
@@ -156,7 +170,7 @@ def main() -> int:
     if failures:
         print("R30 PLUGIN MUTATIONS: FAIL ({0})".format(", ".join(failures)))
         return 1
-    print("R30 PLUGIN MUTATIONS: PASS (M9-M10 all FAILED_AS_EXPECTED)")
+    print("R30 PLUGIN MUTATIONS: PASS (M9-M11 all FAILED_AS_EXPECTED)")
     return 0
 
 

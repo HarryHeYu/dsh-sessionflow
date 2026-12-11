@@ -207,7 +207,7 @@ jobs:
           npm run build
           npm test
 
-      - name: R30 plugin mutation gate M9-M10
+      - name: R30 plugin mutation gate M9-M11
         working-directory: plugin
         env:
           NODE_BIN: node
