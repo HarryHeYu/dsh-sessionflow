@@ -207,6 +207,11 @@ jobs:
           npm run build
           npm test
 
+      - name: R30 plugin mutation gate M9-M10
+        working-directory: plugin
+        env:
+          NODE_BIN: node
+        run: python scripts/check-r30-mutations.py
       - name: Peer range vs the live registry (non-blocking)
         # Informational only.  The blocking gate is the pinned host list in
         # tests/peer-range.test.ts, which needs no network.  This step asks the

@@ -17,10 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 REPO = Path(__file__).resolve().parents[1]
-NODE = Path(os.environ.get(
-    "NODE_BIN",
-    r"C:/Users/He_Yu_Hao/.workbuddy-ai/binaries/node/versions/22.22.2-6/node.exe",
-))
+NODE = Path(os.environ.get("NODE_BIN", "node"))
 Replacement = Tuple[str, str, str, int]
 
 MUTATIONS: List[Dict[str, object]] = [
