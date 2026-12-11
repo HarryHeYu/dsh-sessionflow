@@ -49,7 +49,17 @@ import importlib.metadata as metadata
 import voyager
 
 module = str(Path(voyager.__file__).resolve())
-version = metadata.version("voyager")
+# R29 renamed the distribution to `sessionflow`; the import package and CLI
+# remain `voyager`. Prefer the Core owner-aware lookup, then fall back to the
+# distribution names for older Cores.
+try:
+    from voyager._version import get_version
+    version = get_version()
+except Exception:  # noqa: BLE001 - older Core has no _version helper
+    try:
+        version = metadata.version("sessionflow")
+    except metadata.PackageNotFoundError:
+        version = metadata.version("voyager")
 info = json.loads(run([python, "-m", "voyager.cli", "integration-info", "--json"]))
 schema = info.get("schema_version")
 
