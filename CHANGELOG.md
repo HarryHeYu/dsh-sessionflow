@@ -8,6 +8,7 @@ release is in `docs/release-<version>.md`.
 ### Changed
 
 - Verification claims now distinguish the historical six-tool DSH live runs from the current seven-tool surface, and cross-agent continuation claims are bounded to synthetic/real-format fixtures and R16 WorkBuddy A→B/C. No Bridge/schema/tool behaviour changed.
+- Additive optional core metadata is now declared on `sessionflow_current_work` (`checkpoint_summary`, `plan`) and `sessionflow_continue` (`plan`). Values are passed through verbatim; no planner/checkpoint logic is implemented in the plugin. Seven tools, Bridge schema 1 and version 1.4.1 are unchanged.
 
 - Landing pages now identify this repository as the DSH integration for sessionFlow, link the public causal demo, and scope local/no-telemetry wording to the core and plugin rather than the configured model provider. Historical live-verification documents now carry a current-status banner.
 

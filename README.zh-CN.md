@@ -170,6 +170,8 @@ dsh --profile web --dump-config | grep dsh-sessionflow
 七个 tool 统一用 `sessionflow_*` 前缀，不存在第二套 `voyager_*` 名称。
 每个 tool 返回结构化数据 + 适合模型消费的渲染。
 
+当 Core 提供时，`sessionflow_current_work` 还会原样透传加性 `checkpoint_summary` 与 `plan` 字段，`sessionflow_continue` 透传 `plan`。这些是 Core 的只读 canonical 投影，插件不会重新计算；Bridge schema 仍是 `1`，tool 数量仍是七个，additive 字段不触发 Plugin 版本 bump。
+
 ### 第七个 tool：`sessionflow_evidence_verify`
 
 v1.3.0 新增（核心 `v1.5.0` 提供加性 `evidence_verify` API op；插件仍是薄的

@@ -10,6 +10,11 @@ interface ContinueContext {
   trimmed: string[];
   scope?: string[];
   error?: string;
+  /**
+   * Additive R30 planner projection from the core, passed through verbatim.
+   * The plugin does not compute, shorten or reinterpret it; old cores omit it.
+   */
+  plan?: Record<string, unknown>;
 }
 
 export function continueTool(bridge: BridgeOptions) {
@@ -19,8 +24,10 @@ export function continueTool(bridge: BridgeOptions) {
       'Get the continuation context for work the user wants to pick back up. ' +
       'Scope is chosen the same way `voyager continue` chooses it: an explicit ' +
       'session, a WorkThread, or the newest active work for the repo — so the ' +
-      'user never has to paste a session id. This is the core of the plugin: ' +
-      'call it when the user says "continue", "keep going", or "pick this up".',
+      'user never has to paste a session id. Additive read-only plan metadata ' +
+      'is passed through when the core provides it. This is the core of the ' +
+      'plugin: call it when the user says "continue", "keep going", or ' +
+      '"pick this up".',
     parameters: {
       session_id: { type: 'string', description: 'Explicit session id or prefix.' },
       thread_id: { type: 'string', description: 'Explicit WorkThread id.' },

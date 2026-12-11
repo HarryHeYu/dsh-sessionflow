@@ -288,6 +288,8 @@ see [Troubleshooting](#troubleshooting).
 All seven share the `sessionflow_*` prefix — there is no second `voyager_*` set.
 Every tool returns structured data and a model-readable rendering.
 
+When the Core provides them, `sessionflow_current_work` also passes through additive `checkpoint_summary` and `plan` fields, and `sessionflow_continue` passes through `plan`. These are read-only canonical Core projections; the plugin never recomputes them. Bridge schema stays `1`, the tool count stays seven, and no Plugin version is bumped for the additive fields.
+
 ### The seventh tool: `sessionflow_evidence_verify`
 
 Added in v1.3.0 (Core `v1.5.0` provides the additive `evidence_verify`
