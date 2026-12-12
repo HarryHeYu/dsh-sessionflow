@@ -32,6 +32,13 @@ interface CurrentWork {
   session?: Record<string, unknown>;
   scope: string[];
   continuation?: { bundle: string; estimated_tokens: number } | { error: string };
+  /**
+   * Additive R30 metadata from the core. Both are passed through verbatim:
+   * the plugin never recomputes or reinterprets them. Old cores simply omit
+   * them, so every field is optional.
+   */
+  checkpoint_summary?: Record<string, unknown>;
+  plan?: Record<string, unknown>;
 }
 
 export function currentWorkTool(bridge: BridgeOptions) {
@@ -40,9 +47,10 @@ export function currentWorkTool(bridge: BridgeOptions) {
     description:
       'Answer "where did I leave off on this project?" for the current ' +
       'workspace: the active WorkThread, its member sessions, who holds the ' +
-      'write lease, and a continuation context — all in one call. Prefer this ' +
-      'whenever the user asks about the current project without naming a ' +
-      'session; it needs no session id.',
+      'write lease, and a continuation context — all in one call. Additive ' +
+      'checkpoint and read-only plan metadata is passed through when the core ' +
+      'provides it. Prefer this whenever the user asks about the current ' +
+      'project without naming a session; it needs no session id.',
     parameters: {
       repo: {
         type: 'string',

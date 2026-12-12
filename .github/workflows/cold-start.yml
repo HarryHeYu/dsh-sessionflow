@@ -207,6 +207,11 @@ jobs:
           npm run build
           npm test
 
+      - name: R30 plugin mutation gate M9-M11
+        working-directory: plugin
+        env:
+          NODE_BIN: node
+        run: python scripts/check-r30-mutations.py
       - name: Peer range vs the live registry (non-blocking)
         # Informational only.  The blocking gate is the pinned host list in
         # tests/peer-range.test.ts, which needs no network.  This step asks the
@@ -278,7 +283,7 @@ jobs:
     env:
       CORE_LANE: main
       EXPECTED_CORE_REF: main
-      EXPECTED_CORE_VERSION: 1.8.0
+      EXPECTED_CORE_VERSION: 1.8.1
       EXPECTED_SCHEMA: "1"
       SESSIONFLOW_CORE_CONTRACT: "1"
       VOYAGER_PYTHON: python
@@ -329,8 +334,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { core_ref: v1.8.0, label: released-core, lane: released }
-          - { core_ref: main, label: core-main, lane: main }
+          - { core_ref: v1.8.0, core_version: 1.8.0, label: released-core, lane: released }
+          - { core_ref: main, core_version: 1.8.1, label: core-main, lane: main }
     env:
       HOST_DSH: "@deepseek-ai/dsh@0.2.1-rc.5"
       HOST_PNPM: "pnpm@11.22.0"
@@ -338,7 +343,7 @@ jobs:
       HOST_PYTHON: "3.13"
       CORE_LANE: ${{ matrix.lane }}
       EXPECTED_CORE_REF: ${{ matrix.core_ref }}
-      EXPECTED_CORE_VERSION: 1.8.0
+      EXPECTED_CORE_VERSION: ${{ matrix.core_version }}
       EXPECTED_SCHEMA: "1"
     steps:
       - uses: actions/checkout@v4

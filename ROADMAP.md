@@ -31,6 +31,9 @@ level is stated.
 > Controlled executable identity keeps ambient `voyager` out of those
 > conclusions. Current seven-tool model-driven DSH selection remains NOT VERIFIED;
 > non-model integration CI does not promote it to LIVE_VERIFIED.
+> R30 adds additive, optional Agent-facing metadata on the existing seven tools:/n> `sessionflow_current_work` passes through a lightweight Core checkpoint summary and
+> canonical read-only plan projection, and `sessionflow_continue` passes through the
+> same plan projection. No new tool, no Bridge schema change and no Plugin bump.
 
 ---
 
