@@ -290,6 +290,8 @@ Every tool returns structured data and a model-readable rendering.
 
 When the Core provides them, `sessionflow_current_work` also passes through additive `checkpoint_summary` and `plan` fields, and `sessionflow_continue` passes through `plan`. These are read-only canonical Core projections; the plugin never recomputes them. Bridge schema stays `1`, the tool count stays seven, and no Plugin version is bumped for the additive fields.
 
+If a repo contains several active WorkThreads and `sessionflow_continue` is called without `thread_id` or `session_id`, Core compiles a read-only default preview. The tool returns it as `preview_bundle` with `context_authority: "NON_AUTHORITATIVE_PREVIEW"` and the Core candidates/refused plan, not as an actionable `bundle`. Name `thread_id` or `session_id` to receive the normal `bundle`. The `checkpoint_summary` shown by an ambiguous `sessionflow_current_work` is likewise display-only candidate metadata; it is not a selected task context.
+
 ### The seventh tool: `sessionflow_evidence_verify`
 
 Added in v1.3.0 (Core `v1.5.0` provides the additive `evidence_verify`

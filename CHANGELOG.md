@@ -5,6 +5,10 @@ release is in `docs/release-<version>.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `sessionflow_continue` no longer exposes an ambiguous Core default as an actionable `bundle`. With several active WorkThreads and no explicit `thread_id`/`session_id`, the result now uses `preview_bundle`, `context_authority: "NON_AUTHORITATIVE_PREVIEW"` and the unchanged Core ambiguity/refusal metadata. Explicit selectors and unambiguous calls are unchanged; no tool parameter, count, Bridge schema or Core API changed.
+
 ### Changed
 
 - Verification claims now distinguish the historical six-tool DSH live runs from the current seven-tool surface, and cross-agent continuation claims are bounded to synthetic/real-format fixtures and R16 WorkBuddy A→B/C. No Bridge/schema/tool behaviour changed.

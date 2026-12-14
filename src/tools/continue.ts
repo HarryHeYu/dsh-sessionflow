@@ -3,7 +3,11 @@ import { callOp, type BridgeOptions } from '../bridge.js';
 import { guarded, jsonOutput } from './common.js';
 
 interface ContinueContext {
-  bundle: string;
+  bundle?: string;
+  /** R32-A.1: an ambiguous default is a preview, never an actionable bundle. */
+  preview_bundle?: string;
+  context_authority?: 'CONFIRMED_CONTEXT' | 'NON_AUTHORITATIVE_PREVIEW';
+  context_authority_reason?: string;
   estimated_tokens: number;
   budget: number;
   dropped: string[];
@@ -11,10 +15,46 @@ interface ContinueContext {
   scope?: string[];
   error?: string;
   /**
+   * Additive ambiguity metadata from the core, passed through verbatim.
+   * The plugin reads only the boolean to rename the unconfirmed preview; it
+   * does not recompute candidates or reinterpret which thread should be used.
+   */
+  thread_ambiguous?: boolean;
+  thread_candidates?: unknown[];
+  thread_default_reason?: string;
+  /**
    * Additive R30 planner projection from the core, passed through verbatim.
    * The plugin does not compute, shorten or reinterpret it; old cores omit it.
    */
   plan?: Record<string, unknown>;
+}
+
+/**
+ * Project an unconfirmed default out of the actionable `bundle` field.
+ *
+ * Core's `continue_context` compiles a read-only default preview when a repo
+ * has several active WorkThreads and the caller named neither a thread nor a
+ * session. It reports the ambiguity and refuses the action, but its canonical
+ * field is still called `bundle`. To a model, that field name reads as an
+ * executable continuation. Rename only that case. Explicit selectors, normal
+ * unambiguous replies and old cores that omit the marker stay untouched.
+ */
+function projectContextAuthority(
+  result: ContinueContext,
+  explicitSelector: boolean,
+): ContinueContext {
+  if (explicitSelector || result.thread_ambiguous !== true || typeof result.bundle !== 'string') {
+    return result;
+  }
+  const { bundle, ...rest } = result;
+  return {
+    ...rest,
+    preview_bundle: bundle,
+    context_authority: 'NON_AUTHORITATIVE_PREVIEW',
+    context_authority_reason:
+      'thread_ambiguous: no explicit thread_id or session_id was supplied; ' +
+      'select a WorkThread before treating this context as actionable',
+  };
 }
 
 export function continueTool(bridge: BridgeOptions) {
@@ -25,8 +65,10 @@ export function continueTool(bridge: BridgeOptions) {
       'Scope is chosen the same way `voyager continue` chooses it: an explicit ' +
       'session, a WorkThread, or the newest active work for the repo — so the ' +
       'user never has to paste a session id. Additive read-only plan metadata ' +
-      'is passed through when the core provides it. This is the core of the ' +
-      'plugin: call it when the user says "continue", "keep going", or ' +
+      'is passed through when the core provides it. When several WorkThreads ' +
+      'are active and no thread or session was named, the result is labelled ' +
+      'NON_AUTHORITATIVE_PREVIEW with preview_bundle instead of a confirmed ' +
+      'bundle. Call it when the user says "continue", "keep going", or ' +
       '"pick this up".',
     parameters: {
       session_id: { type: 'string', description: 'Explicit session id or prefix.' },
@@ -37,13 +79,17 @@ export function continueTool(bridge: BridgeOptions) {
     },
     output: jsonOutput(),
     async execute(args) {
-      return await guarded(() => callOp<ContinueContext>('continue_context', {
-        session_refs: args.session_id ? [args.session_id] : null,
-        thread_id: args.thread_id ?? null,
-        repo: args.repo ?? null,
-        goal: args.goal ?? null,
-        budget: args.budget ?? null,
-      }, bridge));
+      const explicitSelector = Boolean(args.thread_id || args.session_id);
+      return await guarded(async () => projectContextAuthority(
+        await callOp<ContinueContext>('continue_context', {
+          session_refs: args.session_id ? [args.session_id] : null,
+          thread_id: args.thread_id ?? null,
+          repo: args.repo ?? null,
+          goal: args.goal ?? null,
+          budget: args.budget ?? null,
+        }, bridge),
+        explicitSelector,
+      ));
     },
   });
 }
