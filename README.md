@@ -290,7 +290,7 @@ Every tool returns structured data and a model-readable rendering.
 
 When the Core provides them, `sessionflow_current_work` also passes through additive `checkpoint_summary` and `plan` fields, and `sessionflow_continue` passes through `plan`. These are read-only canonical Core projections; the plugin never recomputes them. Bridge schema stays `1`, the tool count stays seven, and no Plugin version is bumped for the additive fields.
 
-If a repo contains several active WorkThreads and `sessionflow_continue` is called without `thread_id` or `session_id`, Core compiles a read-only default preview. The tool returns it as `preview_bundle` with `context_authority: "NON_AUTHORITATIVE_PREVIEW"` and the Core candidates/refused plan, not as an actionable `bundle`. Name `thread_id` or `session_id` to receive the normal `bundle`. The `checkpoint_summary` shown by an ambiguous `sessionflow_current_work` is likewise display-only candidate metadata; it is not a selected task context.
+When a repo contains several active WorkThreads and `sessionflow_continue` is called without `thread_id` or `session_id`, the Plugin refuses the actionable request with `context_authority: "DISAMBIGUATION"`. It returns only candidate selection metadata (`thread_candidates`, optional `candidates_truncated`, `thread_default_reason`) and the Core's canonical refused `plan`; no `bundle`, `preview_bundle`, or withheld bundle metadata is returned. An ambiguous `sessionflow_current_work` likewise returns `context_authority: "DISAMBIGUATION"` with `repo`, `has_thread`, candidates and plan, and drops the default thread's `continuation`, `checkpoint_summary`, `thread`, `members`, `lease`, `scope` and `session`. Name `thread_id` or `session_id` to receive the normal context. The Core API's own read-only preview contract is unchanged; explicit preview surfaces remain available. This is a structured exposure boundary, not proof that a model will always obey the refusal text.
 
 ### The seventh tool: `sessionflow_evidence_verify`
 
@@ -318,11 +318,8 @@ A project can carry several active WorkThreads at once (two lines of work, or a
 thread that was reopened after being closed). The tools will **not** choose
 between them for you:
 
-* `sessionflow_current_work` answers with `thread_ambiguous: true`, lists every
-  candidate under `thread_candidates` (`id`, `title`, `updated_at`, `goal`), and
-  still returns the most recently active one as `thread` — labelled by
-  `thread_default_reason` as a default, because activity time is not a decision
-  you made;
+* `sessionflow_current_work` answers with `thread_ambiguous: true` and `context_authority: "DISAMBIGUATION"`, lists every candidate under `thread_candidates` (`id`, `title`, `updated_at`, `goal`), and returns the canonical refused `plan`; it does not return the recency-default thread's `checkpoint_summary`, `thread`, `members`, `lease`, `scope` or `continuation`;
+* `sessionflow_continue` refuses an ambiguous actionable call the same way: candidates, `thread_default_reason` and the refused `plan`, with no default `bundle` or `preview_bundle`;
 * `sessionflow_continue` and `sessionflow_merge` accept `thread_id`, so the
   agent can pass the one you pick;
 * with exactly one thread nothing extra is added, and a `thread_id` that does

@@ -7,7 +7,7 @@ release is in `docs/release-<version>.md`.
 
 ### Fixed
 
-- `sessionflow_continue` no longer exposes an ambiguous Core default as an actionable `bundle`. With several active WorkThreads and no explicit `thread_id`/`session_id`, the result now uses `preview_bundle`, `context_authority: "NON_AUTHORITATIVE_PREVIEW"` and the unchanged Core ambiguity/refusal metadata. Explicit selectors and unambiguous calls are unchanged; no tool parameter, count, Bridge schema or Core API changed.
+- `sessionflow_continue` and `sessionflow_current_work` now refuse ambiguous actionable requests with `context_authority: "DISAMBIGUATION"`. `sessionflow_continue` returns only candidates/default reason/plan (no `bundle`, no `preview_bundle`); `sessionflow_current_work` drops the default thread's `checkpoint_summary`, `thread`, `members`, `lease`, `scope` and `continuation`. Explicit selectors, invalid-selector errors and unambiguous calls are unchanged; no tool parameter, count, Bridge schema or Core API changed. This supersedes the R32-A.1 `NON_AUTHORITATIVE_PREVIEW` projection.
 
 ### Changed
 

@@ -1,10 +1,11 @@
 /**
- * R32-A.1 — an unconfirmed default must not look like an actionable bundle.
+ * R32-A.1 / R34-B — an unconfirmed default must not look like an actionable
+ * bundle.
  *
  * Core keeps returning its read-only ambiguous preview. The DSH consumer must
- * rename that preview and label its authority so a model cannot read the bare
- * `bundle` field as a confirmed WorkThread context. Explicit selectors and
- * unambiguous replies must stay byte-for-byte compatible.
+ * refuse the actionable request: no default `bundle`, no `preview_bundle`, no
+ * default checkpoint state. Explicit selectors and unambiguous replies stay
+ * byte-for-byte compatible.
  */
 import './isolate.ts';
 
@@ -113,22 +114,25 @@ async function runTool(
   return { calls, value, error };
 }
 
-test('R32-A1 C1: ambiguous continue is a labelled preview, not an actionable bundle', async () => {
+test('R34-B C1: ambiguous continue is refused with candidates, not a bundle', async () => {
   const { value, error, calls } = await runTool(
     continueTool(STUB), { repo: 'E:/proj/demo' }, AMBIGUOUS);
   assert.equal(error, undefined);
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.split('|', 1)[0], 'continue_context');
-  assert.equal('bundle' in value, false, 'ambiguous preview must not expose a bundle field');
-  assert.equal(value.preview_bundle, AMBIGUOUS.bundle);
-  assert.equal(value.context_authority, 'NON_AUTHORITATIVE_PREVIEW');
+  assert.equal('bundle' in value, false, 'ambiguous refusal must not expose a bundle field');
+  assert.equal('preview_bundle' in value, false,
+    'ambiguous refusal must not expose the default thread content as a preview');
+  assert.equal(value.context_authority, 'DISAMBIGUATION');
   assert.match(String(value.context_authority_reason || ''), /thread_ambiguous/);
+  assert.match(String(value.context_authority_reason || ''), /thread_id|session_id/);
   assert.equal(value.thread_ambiguous, true);
   assert.deepEqual(value.thread_candidates, AMBIGUOUS.thread_candidates);
   assert.equal(value.thread_default_reason, AMBIGUOUS.thread_default_reason);
   assert.deepEqual(value.plan, AMBIGUOUS.plan);
-  assert.deepEqual(value.scope, AMBIGUOUS.scope);
-  assert.equal(value.estimated_tokens, AMBIGUOUS.estimated_tokens);
+  for (const withheld of ['scope', 'estimated_tokens', 'budget', 'dropped', 'trimmed']) {
+    assert.equal(withheld in value, false, `${withheld} belongs to the withheld bundle`);
+  }
 });
 
 test('R32-A1 C2: explicit thread_id keeps the normal bundle result', async () => {
@@ -156,31 +160,42 @@ test('R32-A1 C4: an unambiguous reply is passed through verbatim', async () => {
   assert.deepEqual(value, UNAMBIGUOUS);
 });
 
-test('R32-A1 C5: current_work keeps display-only ambiguity metadata unchanged', async () => {
+test('R34-B C5: current_work ambiguous refusal drops default state and keeps candidates', async () => {
   const current = {
     repo: 'E:/proj/demo',
     has_thread: true,
-    thread: { id: 'thr_ec45989c19', title: 'Thread B' },
+    thread: { id: 'thr_ec45989c19', title: 'Thread B', goal: 'Goal B' },
     thread_ambiguous: true,
     thread_candidates: AMBIGUOUS.thread_candidates,
     thread_default_reason: AMBIGUOUS.thread_default_reason,
+    members: [{ id: 'codex:b-a1', provider: 'codex', title: 'B' }],
+    lease: { held: false, expired: false, why: 'free' },
     checkpoint_summary: { goal: 'Goal B: migration', todo: ['TODO-B-29'] },
     scope: ['codex:b-a1'],
     plan: AMBIGUOUS.plan,
   };
   const { value, error } = await runTool(currentWorkTool(STUB), { repo: 'E:/proj/demo' }, current);
   assert.equal(error, undefined);
-  assert.deepEqual(value, current);
-  assert.equal('continuation' in value, false);
+  assert.equal(value.context_authority, 'DISAMBIGUATION');
+  assert.match(String(value.context_authority_reason || ''), /thread_ambiguous/);
+  assert.equal(value.thread_ambiguous, true);
+  assert.deepEqual(value.thread_candidates, AMBIGUOUS.thread_candidates);
+  assert.equal(value.thread_default_reason, AMBIGUOUS.thread_default_reason);
+  assert.deepEqual(value.plan, AMBIGUOUS.plan);
+  for (const withheld of ['continuation', 'checkpoint_summary', 'thread', 'members',
+    'lease', 'scope', 'session']) {
+    assert.equal(withheld in value, false, `${withheld} must not expose the default thread`);
+  }
 });
 
-test('R32-A1 C6: no tool parameter or count is added for the projection', () => {
+test('R34-B C6: no tool parameter or count is added for the projection', () => {
   const { ctx, registered } = fakeContext();
   apply(ctx as never, STUB);
   assert.equal(registered.length, 7);
   continueTool;
   const source = readFileSync(join(HERE, '..', 'src', 'tools', 'continue.ts'), 'utf8');
-  assert.match(source, /NON_AUTHORITATIVE_PREVIEW/);
-  assert.equal(source.includes('preview_bundle'), true);
+  assert.match(source, /DISAMBIGUATION/);
+  assert.equal(source.includes('preview_bundle'), false);
+  assert.equal(source.includes('NON_AUTHORITATIVE_PREVIEW'), false);
   assert.equal(/"delta"/.test(source), false, 'DSH delta was not added to the public schema this round');
 });

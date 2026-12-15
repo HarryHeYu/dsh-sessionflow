@@ -172,6 +172,8 @@ dsh --profile web --dump-config | grep dsh-sessionflow
 
 当 Core 提供时，`sessionflow_current_work` 还会原样透传加性 `checkpoint_summary` 与 `plan` 字段，`sessionflow_continue` 透传 `plan`。这些是 Core 的只读 canonical 投影，插件不会重新计算；Bridge schema 仍是 `1`，tool 数量仍是七个，additive 字段不触发 Plugin 版本 bump。
 
+当仓库有多条 active WorkThread 且 `sessionflow_continue` 未传 `thread_id`/`session_id` 时，插件会以 `context_authority: "DISAMBIGUATION"` 拒绝该可执行接续请求：只返回候选选择元数据（`thread_candidates`、可选 `candidates_truncated`、`thread_default_reason`）与 Core 的 canonical 拒绝 `plan`，不返回 `bundle`、`preview_bundle` 或被扣留的 bundle 元数据。歧义的 `sessionflow_current_work` 同样返回 `context_authority: "DISAMBIGUATION"` 及 `repo`、`has_thread`、候选与 plan，并移除默认线程的 `continuation`、`checkpoint_summary`、`thread`、`members`、`lease`、`scope` 与 `session`。传入 `thread_id` 或 `session_id` 可获得正常上下文。Core API 自身的只读预览契约不变，显式预览面仍可用；这只是结构化暴露边界，不保证模型一定会遵守拒绝提示。
+
 ### 第七个 tool：`sessionflow_evidence_verify`
 
 v1.3.0 新增（核心 `v1.5.0` 提供加性 `evidence_verify` API op；插件仍是薄的
@@ -194,9 +196,8 @@ tool 原样透传该 dict。
 一个项目可以同时有多条 active WorkThread（两条工作线，或者一条被关闭后又重开的）。
 这些 tool **不会**替你选：
 
-* `sessionflow_current_work` 会返回 `thread_ambiguous: true`，在 `thread_candidates`
-  里列出全部候选（`id` / `title` / `updated_at` / `goal`），同时仍把最近活动的那条放在
-  `thread` 里 —— 并由 `thread_default_reason` 标明这是**默认**，因为活动时间不是你的决定；
+* `sessionflow_current_work` 会返回 `thread_ambiguous: true` 与 `context_authority: "DISAMBIGUATION"`，在 `thread_candidates` 里列出全部候选（`id` / `title` / `updated_at` / `goal`），并返回 canonical 拒绝 `plan`；它不再返回最近活动默认线程的 `checkpoint_summary`、`thread`、`members`、`lease`、`scope` 或 `continuation`；
+* `sessionflow_continue` 对歧义可执行请求同样拒绝：只给候选、`thread_default_reason` 与拒绝 `plan`，不返回默认 `bundle` 或 `preview_bundle`；
 * `sessionflow_continue` 与 `sessionflow_merge` 接受 `thread_id`，Agent 可以把你选的那条传进去；
 * 只有一条线程时不会多出任何字段；`thread_id` 不存在时会被如实报告，而不是悄悄换成别的线程。
 

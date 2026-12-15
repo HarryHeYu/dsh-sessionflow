@@ -4,23 +4,28 @@ import { guarded, jsonOutput } from './common.js';
 
 interface ContinueContext {
   bundle?: string;
-  /** R32-A.1: an ambiguous default is a preview, never an actionable bundle. */
-  preview_bundle?: string;
-  context_authority?: 'CONFIRMED_CONTEXT' | 'NON_AUTHORITATIVE_PREVIEW';
+  /**
+   * R34-B: ambiguous actionable requests are refused instead of exposing the
+   * default WorkThread's content under any bundle field.
+   */
+  context_authority?: 'DISAMBIGUATION';
   context_authority_reason?: string;
-  estimated_tokens: number;
-  budget: number;
-  dropped: string[];
-  trimmed: string[];
+  estimated_tokens?: number;
+  budget?: number;
+  dropped?: string[];
+  trimmed?: string[];
   scope?: string[];
   error?: string;
+  thread_requested?: string;
+  thread_not_found?: boolean;
   /**
    * Additive ambiguity metadata from the core, passed through verbatim.
-   * The plugin reads only the boolean to rename the unconfirmed preview; it
-   * does not recompute candidates or reinterpret which thread should be used.
+   * The plugin reads only the boolean to refuse the actionable request; it does
+   * not recompute candidates or reinterpret which thread should be used.
    */
   thread_ambiguous?: boolean;
   thread_candidates?: unknown[];
+  candidates_truncated?: boolean;
   thread_default_reason?: string;
   /**
    * Additive R30 planner projection from the core, passed through verbatim.
@@ -30,31 +35,43 @@ interface ContinueContext {
 }
 
 /**
- * Project an unconfirmed default out of the actionable `bundle` field.
+ * Refuse an ambiguous actionable continuation request.
  *
- * Core's `continue_context` compiles a read-only default preview when a repo
- * has several active WorkThreads and the caller named neither a thread nor a
- * session. It reports the ambiguity and refuses the action, but its canonical
- * field is still called `bundle`. To a model, that field name reads as an
- * executable continuation. Rename only that case. Explicit selectors, normal
- * unambiguous replies and old cores that omit the marker stay untouched.
+ * Core's `continue_context` still compiles a read-only default preview when a
+ * repo has several active WorkThreads and the caller named neither a thread
+ * nor a session. That preview is useful for an explicit human preview, but it
+ * must not be handed to an Agent as actionable context. Return only the
+ * candidate selection metadata and the canonical refused plan. Explicit
+ * selectors, unambiguous replies and invalid-selector errors stay untouched.
  */
 function projectContextAuthority(
   result: ContinueContext,
   explicitSelector: boolean,
 ): ContinueContext {
-  if (explicitSelector || result.thread_ambiguous !== true || typeof result.bundle !== 'string') {
+  if (explicitSelector || result.thread_ambiguous !== true) {
     return result;
   }
-  const { bundle, ...rest } = result;
-  return {
-    ...rest,
-    preview_bundle: bundle,
-    context_authority: 'NON_AUTHORITATIVE_PREVIEW',
+  const projected: ContinueContext = {
+    thread_ambiguous: true,
+    context_authority: 'DISAMBIGUATION',
     context_authority_reason:
       'thread_ambiguous: no explicit thread_id or session_id was supplied; ' +
-      'select a WorkThread before treating this context as actionable',
+      'no default WorkThread context is returned. Select a specific thread_id ' +
+      'or session_id, then retry.',
   };
+  if (result.thread_candidates !== undefined) {
+    projected.thread_candidates = result.thread_candidates;
+  }
+  if (result.candidates_truncated !== undefined) {
+    projected.candidates_truncated = result.candidates_truncated;
+  }
+  if (result.thread_default_reason !== undefined) {
+    projected.thread_default_reason = result.thread_default_reason;
+  }
+  if (result.plan !== undefined) {
+    projected.plan = result.plan;
+  }
+  return projected;
 }
 
 export function continueTool(bridge: BridgeOptions) {
@@ -66,10 +83,10 @@ export function continueTool(bridge: BridgeOptions) {
       'session, a WorkThread, or the newest active work for the repo — so the ' +
       'user never has to paste a session id. Additive read-only plan metadata ' +
       'is passed through when the core provides it. When several WorkThreads ' +
-      'are active and no thread or session was named, the result is labelled ' +
-      'NON_AUTHORITATIVE_PREVIEW with preview_bundle instead of a confirmed ' +
-      'bundle. Call it when the user says "continue", "keep going", or ' +
-      '"pick this up".',
+      'are active and no thread or session was named, the result is refused ' +
+      'with context_authority DISAMBIGUATION: it lists candidates and asks for ' +
+      'a thread_id or session_id instead of exposing a default context. Call ' +
+      'it when the user says "continue", "keep going", or "pick this up".',
     parameters: {
       session_id: { type: 'string', description: 'Explicit session id or prefix.' },
       thread_id: { type: 'string', description: 'Explicit WorkThread id.' },
