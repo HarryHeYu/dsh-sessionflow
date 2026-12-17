@@ -23,7 +23,7 @@ them as tools inside DSH.
 | **Privacy** | The core and plugin are local-only: no account, no telemetry, no plugin network calls. The DSH model provider you configure is a separate boundary — [details](#what-stays-local) |
 | **Known limitation** | Native resume by an agent is **not verified** — see [verification status](#verification-status) |
 
-> **Release:** Plugin 1.4.1 is compatible with Core `v1.8.0`, `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`, `v1.6.1` and `v1.6.0` for the optional `repo` argument; with Core `v1.5.0`, that argument returns a clear `INCOMPATIBLE`. The install commands below pin the published `v1.4.1` tag and the current Core `v1.8.0` release.
+> **Release:** Plugin 1.4.1 is compatible with Core `v1.8.1`, `v1.8.0`, `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`, `v1.6.1` and `v1.6.0` for the optional `repo` argument; with Core `v1.5.0`, that argument returns a clear `INCOMPATIBLE`. The install commands below pin the published `v1.4.1` tag and the current Core `v1.8.1` release.
 
 Not "yet another session manager" — sessionFlow's continuity layer, exposed to
 DSH as seven tools.
@@ -121,14 +121,14 @@ an older one is refused by name rather than misbehaving silently.
 
 | plugin | core | bridge schema |
 |---|---|---|
-| **1.4.1** | `v1.8.0`, `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`, `v1.6.1`, `v1.6.0`, or `v1.5.0` without `repo` | `1` |
+| **1.4.1** | `v1.8.1`, `v1.8.0`, `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`, `v1.6.1`, `v1.6.0`, or `v1.5.0` without `repo` | `1` |
 | **1.4.0** | `v1.6.2`, `v1.6.1`, `v1.6.0`, or `v1.5.0` without `repo` | `1` |
 | 1.3.0 | `v1.5.0` | `1` |
 | 1.2.0 | `v1.3.1` | `1` |
 | 1.1.0 | `v1.3.0` | `1` |
 
 **The two repos are versioned independently** — plugin `1.4.1` pairs with Core
-`v1.8.0` and remains compatible with `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`,
+`v1.8.1` and remains compatible with `v1.8.0`, `v1.7.0`, `v1.6.4`, `v1.6.3`, `v1.6.2`,
 `v1.6.1` and `v1.6.0`; the previous pairing was plugin `1.3.0` with Core `v1.5.0`. The
 numbers are not meant to match.
 Core `v1.5.0` is required for the seventh tool (it adds the `evidence_verify`
@@ -146,9 +146,9 @@ non-model verification but no real-agent visibility evidence, and there is
 see [verification status](#verification-status) and the prompt-shape note at the
 top. Do not read "the tools work" as "the model will always reach for them".
 
-> **Core v1.8.0 is the current released Core and is what the install pin below uses.** The current
-> pairing is plugin **v1.4.1** against core **v1.8.0**; the `repo` argument needs
-> Core `v1.6.0` or newer. Plugin v1.4.1 remains compatible with Core v1.7.0, v1.6.4, v1.6.3, v1.6.2, v1.6.1 and v1.6.0. The seventh tool needs Core `v1.5.0`'s `evidence_verify` op. If you run
+> **Core v1.8.1 is the current released Core and is what the install pin below uses.** The current
+> pairing is plugin **v1.4.1** against core **v1.8.1**; the `repo` argument needs
+> Core `v1.6.0` or newer. Plugin v1.4.1 remains compatible with Core v1.8.0, v1.7.0, v1.6.4, v1.6.3, v1.6.2, v1.6.1 and v1.6.0. The seventh tool needs Core `v1.5.0`'s `evidence_verify` op. If you run
 > DSH `0.2.1-rc.5` (next) or `0.2.2-alpha.2` (alpha), 1.2.0 already admits
 > them. Historical note: Core **v1.3.1** (additive over v1.3.0) added
 > evidence references inside bundle text and the `voyager evidence`
@@ -165,7 +165,7 @@ is deliberately not on a package registry:
 
 | | Where it comes from | Install |
 |---|---|---|
-| **Core** — sessionFlow | a **GitHub tag**; not on PyPI | `pipx install "voyager[all] @ git+…@v1.8.0"` |
+| **Core** — sessionFlow | a **GitHub tag**; not on PyPI | `pipx install "sessionflow[all] @ git+…@v1.8.1"` |
 | **Plugin** — this repo | **DSH's plugin mechanism**; not on npm | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1` |
 
 Install the core first: without it the seven tools still register, but every call
@@ -188,13 +188,13 @@ Two things people get wrong here:
 The core first, pinned to the release this plugin version was tested against:
 
 ```sh
-pipx install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.0"
-voyager --version     # must print 1.8.0
+pipx install "sessionflow[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.1"
+voyager --version     # must print 1.8.1
 voyager scan          # build the index from your real agent history
 voyager doctor        # confirm the core runs and reports bridge schema 1
 ```
 
-No `pipx`? `python -m pip install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.0"`
+No `pipx`? `python -m pip install "sessionflow[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.1"`
 works too. `python -m pip` is deliberate: on Windows `pip` is often not on `PATH`
 while `python` is.
 
@@ -289,6 +289,13 @@ All seven share the `sessionflow_*` prefix — there is no second `voyager_*` se
 Every tool returns structured data and a model-readable rendering.
 
 When the Core provides them, `sessionflow_current_work` also passes through additive `checkpoint_summary` and `plan` fields, and `sessionflow_continue` passes through `plan`. These are read-only canonical Core projections; the plugin never recomputes them. Bridge schema stays `1`, the tool count stays seven, and no Plugin version is bumped for the additive fields.
+
+R35 adds two optional, capability-gated parameters on the existing tools (no new tool, no required parameter, Bridge schema still `1`):
+
+- `sessionflow_continue` and `sessionflow_current_work` accept `delta: true` to ask the Core for checkpoint-based incremental context. The plugin forwards `delta: true` only when requested and only after the Core advertises the `continue_context.delta` / `current_work.delta` capability in `integration-info`; an older Core is refused with a clear `INCOMPATIBLE` error instead of a raw Python keyword error. The Core's `plan` still owns the requested/effective context mode and fallback reason — a delta request that cannot use a frontier returns full context with the reason, never a silent claim that delta succeeded.
+- `sessionflow_search` accepts `thread_id` to search only the sessions attached to that WorkThread (capability `search.thread_id`). An unknown thread matches nothing; it is a filter, not a selector.
+
+When `delta` or `thread_id` is not supplied, the request parameters sent to the Core are byte-for-byte the previous shape.
 
 When a repo contains several active WorkThreads and `sessionflow_continue` is called without `thread_id` or `session_id`, the Plugin refuses the actionable request with `context_authority: "DISAMBIGUATION"`. It returns only candidate selection metadata (`thread_candidates`, optional `candidates_truncated`, `thread_default_reason`) and the Core's canonical refused `plan`; no `bundle`, `preview_bundle`, or withheld bundle metadata is returned. An ambiguous `sessionflow_current_work` likewise returns `context_authority: "DISAMBIGUATION"` with `repo`, `has_thread`, candidates and plan, and drops the default thread's `continuation`, `checkpoint_summary`, `thread`, `members`, `lease`, `scope` and `session`. Name `thread_id` or `session_id` to receive the normal context. The Core API's own read-only preview contract is unchanged; explicit preview surfaces remain available. This is a structured exposure boundary, not proof that a model will always obey the refusal text.
 

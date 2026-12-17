@@ -1,5 +1,5 @@
 import { defineTool } from '@deepseek-ai/dsh-tools';
-import { callOp, type BridgeOptions } from '../bridge.js';
+import { callOp, requireCapability, type BridgeOptions } from '../bridge.js';
 import { guarded, jsonOutput } from './common.js';
 
 interface ContinueContext {
@@ -82,31 +82,49 @@ export function continueTool(bridge: BridgeOptions) {
       'Scope is chosen the same way `voyager continue` chooses it: an explicit ' +
       'session, a WorkThread, or the newest active work for the repo — so the ' +
       'user never has to paste a session id. Additive read-only plan metadata ' +
-      'is passed through when the core provides it. When several WorkThreads ' +
-      'are active and no thread or session was named, the result is refused ' +
-      'with context_authority DISAMBIGUATION: it lists candidates and asks for ' +
-      'a thread_id or session_id instead of exposing a default context. Call ' +
-      'it when the user says "continue", "keep going", or "pick this up".',
+      'is passed through when the core provides it. Pass `delta: true` to ' +
+      'request checkpoint-based incremental context (only evidence after the ' +
+      'checkpoint): the core compiles it and its plan reports the requested and ' +
+      'effective context mode plus any fallback reason; an older core that does ' +
+      'not support delta is refused with a clear capability error rather than ' +
+      'silently returning full context. When several WorkThreads are active ' +
+      'and no thread or session was named, the result is refused with ' +
+      'context_authority DISAMBIGUATION: it lists candidates and asks for a ' +
+      'thread_id or session_id instead of exposing a default context. Call it ' +
+      'when the user says "continue", "keep going", or "pick this up".',
     parameters: {
       session_id: { type: 'string', description: 'Explicit session id or prefix.' },
       thread_id: { type: 'string', description: 'Explicit WorkThread id.' },
       repo: { type: 'string', description: 'Scope to a repo/cwd path substring.' },
       goal: { type: 'string', description: 'What the next work is for (shapes the context).' },
       budget: { type: 'string', description: 'compact | balanced | full | auto | 12k | <int>.' },
+      delta: {
+        type: 'boolean',
+        description:
+          'Use checkpoint-based incremental context (evidence after the checkpoint). ' +
+          'Requires a core that advertises the continue_context.delta capability.',
+      },
     },
     output: jsonOutput(),
     async execute(args) {
       const explicitSelector = Boolean(args.thread_id || args.session_id);
-      return await guarded(async () => projectContextAuthority(
-        await callOp<ContinueContext>('continue_context', {
-          session_refs: args.session_id ? [args.session_id] : null,
-          thread_id: args.thread_id ?? null,
-          repo: args.repo ?? null,
-          goal: args.goal ?? null,
-          budget: args.budget ?? null,
-        }, bridge),
-        explicitSelector,
-      ));
+      const delta = args.delta === true;
+      return await guarded(async () => {
+        if (delta) {
+          await requireCapability('continue_context.delta', 'delta continuation', bridge);
+        }
+        return projectContextAuthority(
+          await callOp<ContinueContext>('continue_context', {
+            session_refs: args.session_id ? [args.session_id] : null,
+            thread_id: args.thread_id ?? null,
+            repo: args.repo ?? null,
+            goal: args.goal ?? null,
+            budget: args.budget ?? null,
+            ...(delta ? { delta: true } : {}),
+          }, bridge),
+          explicitSelector,
+        );
+      });
     },
   });
 }

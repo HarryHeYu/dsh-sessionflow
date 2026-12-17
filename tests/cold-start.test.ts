@@ -128,7 +128,7 @@ test('an older core is reported as INCOMPATIBLE with an update hint', async () =
       // command, and it must be the pinned non-editable one rather than the
       // developer's `git pull && pip install -e .`.
       assert.match(e.message, /bridge schema 0/);
-      assert.match(e.detail ?? '', /voyager\[all\] @ git\+/,
+      assert.match(e.detail ?? '', /sessionflow\[all\] @ git\+/,
         'the update hint must give the pinned install command');
       assert.doesNotMatch(e.detail ?? '', /pip install -e/,
         'the update hint must not point at an editable developer install');
@@ -169,7 +169,7 @@ test('the plugin never builds a shell string', () => {
 // --- the two failure modes that must not be confused -------------------------
 
 /** A regex matching the pinned, non-editable install command. */
-const PINNED_INSTALL = /voyager\[all\] @ git\+/;
+const PINNED_INSTALL = /sessionflow\[all\] @ git\+/;
 
 test('an installed-but-too-old core is NOT reported as "not installed"', async () => {
   // The defect this pins.  Every candidate failure used to collapse into
@@ -274,7 +274,7 @@ test('a refused core in the candidate loop is reported as a version problem', as
 
 test('a core installed into an inactive venv is not told to reinstall', async () => {
   // The reproducible case: the documented install command is `python -m pip
-  // install "voyager[all] @ git+…"`, which most users run inside a virtualenv.
+  // install "sessionflow[all] @ git+…"`, which most users run inside a virtualenv.
   // The console script then lands in <venv>/Scripts (Windows) or <venv>/bin
   // (POSIX) -- not on PATH, and so is that venv's Python.  Every probe fails,
   // but the core *is* installed.  The old message named the install command
@@ -301,7 +301,7 @@ test('a core installed into an inactive venv is not told to reinstall', async ()
 
   // The install command is still available -- but as the second cause, not the
   // first thing the user reads.
-  assert.match(detail, /voyager\[all\] @ git\+/, 'the install hint is still there');
-  assert.ok(detail.indexOf('virtualenv') < detail.indexOf('voyager[all]'),
+  assert.match(detail, /sessionflow\[all\] @ git\+/, 'the install hint is still there');
+  assert.ok(detail.indexOf('virtualenv') < detail.indexOf('sessionflow[all]'),
     'the "installed but invisible" cause must come before the reinstall hint');
 });

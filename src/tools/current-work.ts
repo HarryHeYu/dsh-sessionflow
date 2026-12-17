@@ -1,5 +1,5 @@
 import { defineTool } from '@deepseek-ai/dsh-tools';
-import { callOp, type BridgeOptions } from '../bridge.js';
+import { callOp, requireCapability, type BridgeOptions } from '../bridge.js';
 import { guarded, jsonOutput } from './common.js';
 
 interface CurrentWork {
@@ -93,11 +93,14 @@ export function currentWorkTool(bridge: BridgeOptions) {
       'workspace: the active WorkThread, its member sessions, who holds the ' +
       'write lease, and a continuation context — all in one call. Additive ' +
       'checkpoint and read-only plan metadata is passed through when the core ' +
-      'provides it. When several WorkThreads are active, the result is refused ' +
-      'with context_authority DISAMBIGUATION: it lists candidates instead of ' +
-      'returning default-thread checkpoint state. Prefer this whenever the ' +
-      'user asks about the current project without naming a session; it needs ' +
-      'no session id.',
+      'provides it. Pass `delta: true` to compile the continuation context as ' +
+      'checkpoint-based incremental evidence; the core reports the requested ' +
+      'and effective context mode and any fallback reason, and an older core ' +
+      'without the capability is refused clearly. When several WorkThreads are ' +
+      'active, the result is refused with context_authority DISAMBIGUATION: it ' +
+      'lists candidates instead of returning default-thread checkpoint state. ' +
+      'Prefer this whenever the user asks about the current project without ' +
+      'naming a session; it needs no session id.',
     parameters: {
       repo: {
         type: 'string',
@@ -107,18 +110,31 @@ export function currentWorkTool(bridge: BridgeOptions) {
         type: 'string',
         description: 'Context budget for the continuation preview.',
       },
+      delta: {
+        type: 'boolean',
+        description:
+          'Compile the continuation preview from checkpoint delta evidence. ' +
+          'Requires a core that advertises the current_work.delta capability.',
+      },
     },
     output: jsonOutput(),
     async execute(args) {
       // DSH runs from the workspace root (the invoking directory is the
       // default workspace root), so process.cwd() is the right default scope.
       const repo = args.repo ?? process.cwd();
-      return await guarded(async () => projectCurrentWork(
-        await callOp<CurrentWork>('current_work', {
-          repo,
-          budget: args.budget ?? null,
-        }, bridge),
-      ));
+      const delta = args.delta === true;
+      return await guarded(async () => {
+        if (delta) {
+          await requireCapability('current_work.delta', 'delta continuation', bridge);
+        }
+        return projectCurrentWork(
+          await callOp<CurrentWork>('current_work', {
+            repo,
+            budget: args.budget ?? null,
+            ...(delta ? { delta: true } : {}),
+          }, bridge),
+        );
+      });
     },
   });
 }
