@@ -4,7 +4,13 @@
  * Opt in from CI with SESSIONFLOW_CORE_CONTRACT=1.  The normal `npm test`
  * suite skips it so an ordinary contributor does not need a installed Core.
  * Each lane passes its own expectation via env; the same assertions run for
- * released Core v1.8.1 and for Core main.
+ * a released Core and for Core main.
+ *
+ * The R35 lane below branches on what the Core *advertises*, never on its
+ * version: a Core without the optional capability tokens must refuse the
+ * optional parameter and keep the ordinary request working, which is the
+ * "new Plugin, old Core" cell of the compatibility matrix and is what the
+ * released-Core and Core-main lanes measure until Core ships the tokens.
  */
 
 // FIRST: redirect HOME/USERPROFILE/APPDATA/LOCALAPPDATA at a throwaway dir.
@@ -132,6 +138,19 @@ tid_a = store.thread_create(repo_root=repo, title="alpha", goal="alpha goal")
 tid_b = store.thread_create(repo_root=repo, title="beta", goal="beta goal")
 store.thread_attach(tid_a, "codex:r35-real-a")
 store.thread_attach(tid_b, "claude:r35-real-b")
+# A second repo with exactly one thread, so current_work(repo=...) is
+# unambiguous there (the plugin's current_work has no thread_id parameter).
+repo_g = str(db.parent / "repo-gamma")
+Path(repo_g).mkdir(parents=True, exist_ok=True)
+sid_g = "codex:r35-real-g"
+sess_g = new_session(id=sid_g, provider="codex", native_session_id="r35-real-g",
+                     title="fixture r35-real-g", started_at=1000.0, updated_at=2000.0,
+                     cwd=repo_g, repo_root=repo_g, message_count=1, can_resume=True,
+                     resume_cmd="codex resume r35-real-g", metadata={}, raw_metadata={})
+store.replace_session(sess_g, [new_event(sid=sid_g, ts=1000.0, seq=1, kind="user",
+                                         content="GAMMA-ONLY-TOKEN")], "codex", src)
+tid_g = store.thread_create(repo_root=repo_g, title="gamma", goal="gamma goal")
+store.thread_attach(tid_g, sid_g)
 init_checkpoint_schema(store)
 state = {"goal": "alpha goal",
          "decisions": [{"text": "D1", "source": "explicit", "source_session_id": None,
@@ -145,17 +164,26 @@ frontier = build_frontier(store, tid_a)
 checkpoint_create(store, tid_a, "alpha goal", state=state, through_ts=2000.0,
                   frontier=frontier)
 store.close()
-print(json.dumps({"tid": tid_a, "other": tid_b}))
+print(json.dumps({"tid": tid_a, "other": tid_b, "gamma_repo": repo_g}))
 `;
 
-test('R35 real Core contract: capability tokens, delta continuation, thread-scoped search',
+/** What this Core says it can do.  The only input to the branching below. */
+function advertised(info: { capabilities?: unknown }): (cap: string) => boolean {
+  const caps = Array.isArray(info.capabilities) ? info.capabilities as string[] : [];
+  return (cap: string) => caps.includes(cap);
+}
+
+/** The refusal an optional parameter must meet on a Core without the token. */
+function refusalMentions(cap: string): (e: unknown) => boolean {
+  return (e: unknown) => e instanceof Error &&
+    /does not support/.test(e.message) && e.message.includes(cap);
+}
+
+test('R35 real Core contract: optional parameters follow the advertised capabilities',
   { skip: !RUN }, async () => {
     const opts = { python: PYTHON, timeoutMs: 120_000 };
     const info = await integrationInfo(opts);
-    for (const cap of ['continue_context.delta', 'current_work.delta', 'search.thread_id']) {
-      assert.ok(Array.isArray(info.capabilities) && info.capabilities.includes(cap),
-        `Core must advertise the ${cap} capability`);
-    }
+    const has = advertised(info);
 
     const db = join(spaceDir('sf-r35-contract'), 'index.db');
     const seeded = spawnSync(PYTHON, ['-c', SEED_R35, db], {
@@ -164,32 +192,80 @@ test('R35 real Core contract: capability tokens, delta continuation, thread-scop
     });
     assert.equal(seeded.status, 0, seeded.stderr);
     const ids = JSON.parse(seeded.stdout.trim().split('\n').pop() ?? '{}') as
-      { tid: string; other: string };
-    assert.ok(ids.tid, 'seed script must return the thread id');
+      { tid: string; other: string; gamma_repo: string };
+    assert.ok(ids.tid && ids.gamma_repo, 'seed script must return the thread and repo ids');
     // Point the bridge at the seeded index (the tool has no db parameter).
     const dbOpts = {
       ...opts,
       voyagerBin: PYTHON,
       voyagerArgs: ['-m', 'voyager.cli', '--db', db],
     };
+    type Planned = { bundle: string; plan?: Record<string, unknown> };
 
-    const cont = await continueTool(dbOpts).execute(
-      { thread_id: ids.tid, delta: true }, {} as never) as {
-        bundle: string; plan: Record<string, unknown>;
-      };
-    assert.equal(cont.plan['requested_context_mode'], 'delta');
-    assert.equal(cont.plan['effective_context_mode'], 'delta');
-    assert.equal(cont.plan['delta_available'], true);
-    assert.equal(cont.plan['checkpoint_available'], true);
-    assert.match(cont.bundle, /## Current Task State/);
+    // --- delta continuation on an explicit thread ---------------------------
+    if (has('continue_context.delta')) {
+      const cont = await continueTool(dbOpts).execute(
+        { thread_id: ids.tid, delta: true }, {} as never) as Planned;
+      assert.equal(cont.plan?.['requested_context_mode'], 'delta');
+      assert.equal(cont.plan?.['effective_context_mode'], 'delta');
+      assert.equal(cont.plan?.['delta_available'], true);
+      assert.equal(cont.plan?.['checkpoint_available'], true);
+      assert.match(cont.bundle, /## Current Task State/);
+    } else {
+      // Refused before any op is sent, naming the token, with no install
+      // command for a Core that would fail the same check again.
+      await assert.rejects(
+        continueTool(dbOpts).execute({ thread_id: ids.tid, delta: true }, {} as never),
+        refusalMentions('continue_context.delta'));
+    }
+    const full = await continueTool(dbOpts).execute(
+      { thread_id: ids.tid }, {} as never) as Planned;
+    assert.match(full.bundle, /## Current Task State/,
+      'omitting delta must keep the ordinary request on either Core');
+    // Only a Core with the planner projection carries `plan`; an older Core
+    // answers the same request without it, and that is not a regression.
+    if (has('continue_context.delta')) {
+      assert.equal(full.plan?.['effective_context_mode'], 'full');
+    }
 
-    const scoped = await searchTool(dbOpts).execute(
-      { query: 'needle', thread_id: ids.tid }, {} as never) as
-      { count: number; results: Array<{ id: string }> };
-    assert.ok(scoped.results.length > 0);
-    assert.ok(scoped.results.every((r) => r.id === 'codex:r35-real-a'),
-      'thread-scoped search must not return the other thread');
-    const leaked = await searchTool(dbOpts).execute(
-      { query: 'BETA-ONLY-TOKEN', thread_id: ids.tid }, {} as never) as { count: number };
-    assert.equal(leaked.count, 0, 'a marker from the other thread must not leak');
+    // --- thread-scoped search ----------------------------------------------
+    if (has('search.thread_id')) {
+      const scoped = await searchTool(dbOpts).execute(
+        { query: 'needle', thread_id: ids.tid }, {} as never) as
+        { count: number; results: Array<{ id: string }> };
+      assert.ok(scoped.results.length > 0);
+      assert.ok(scoped.results.every((r) => r.id === 'codex:r35-real-a'),
+        'thread-scoped search must not return the other thread');
+      const leaked = await searchTool(dbOpts).execute(
+        { query: 'BETA-ONLY-TOKEN', thread_id: ids.tid }, {} as never) as { count: number };
+      assert.equal(leaked.count, 0, 'a marker from the other thread must not leak');
+    } else {
+      await assert.rejects(
+        searchTool(dbOpts).execute({ query: 'needle', thread_id: ids.tid }, {} as never),
+        refusalMentions('search.thread_id'));
+    }
+    const everyThread = await searchTool(dbOpts).execute(
+      { query: 'BETA-ONLY-TOKEN' }, {} as never) as { count: number };
+    assert.equal(everyThread.count, 1,
+      'omitting thread_id must keep the ordinary search on either Core');
+
+    // --- current_work delta on an unambiguous repo -------------------------
+    if (has('current_work.delta')) {
+      const work = await currentWorkTool(dbOpts).execute(
+        { repo: ids.gamma_repo, delta: true }, {} as never) as Planned;
+      assert.equal(work.plan?.['requested_context_mode'], 'delta');
+      // No checkpoint was seeded for this thread, so an effective delta would
+      // be a lie: the Core must report the fallback, not pretend.
+      assert.equal(work.plan?.['effective_context_mode'], 'full');
+      assert.equal(work.plan?.['delta_available'], false);
+      assert.equal(work.plan?.['fallback_reason'], 'no_checkpoint');
+    } else {
+      await assert.rejects(
+        currentWorkTool(dbOpts).execute({ repo: ids.gamma_repo, delta: true }, {} as never),
+        refusalMentions('current_work.delta'));
+    }
+    const plain = await currentWorkTool(dbOpts).execute(
+      { repo: ids.gamma_repo }, {} as never) as { has_thread: boolean };
+    assert.equal(plain.has_thread, true,
+      'omitting delta must keep the ordinary request on either Core');
   });
