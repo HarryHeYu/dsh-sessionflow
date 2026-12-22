@@ -40,20 +40,26 @@ export const REQUIRED_CORE_REF = 'f2a6445';
  * them a nine-op core and a silently broken seventh tool.  Both READMEs and
  * `tests/readme-consistency.test.ts` pin this same tag; keep them in step.
  */
-export const RELEASED_CORE_TAG = 'v1.5.0';
+export const RELEASED_CORE_TAG = 'v1.8.1';
 
 /**
  * The one-line install for a user who does not have the core.  Non-editable and
  * tag-pinned on purpose: `pip install -e .` after a `git clone` is a developer
  * path, and it is also what makes the install unreproducible.
+ *
+ * Since Core v1.8.1 the distribution is named `sessionflow` (the import package
+ * and CLI stay `voyager`).  `voyager[all] @ git+…` is rejected by modern pip
+ * with "inconsistent name" and falls through to the unrelated PyPI `voyager`,
+ * so the requirement must use the distribution name.
  */
 export const CORE_INSTALL_HINT =
   `Install it with the version this plugin was tested against:\n` +
-  `    python -m pip install "voyager[all] @ ` +
+  `    python -m pip install "sessionflow[all] @ ` +
   `git+https://github.com/HarryHeYu/sessionFlow.git@${RELEASED_CORE_TAG}"\n` +
-  `Then run \`voyager scan\` to build the index. (The distribution is still ` +
-  `named \`voyager\`, so a bare \`pip install voyager\` would install an ` +
-  `unrelated library -- always keep the \`@ git+…\` part.)`;
+  `Then run \`voyager scan\` to build the index. (The distribution is named ` +
+  `\`sessionflow\`; the import package and CLI stay \`voyager\`, and a bare ` +
+  `\`pip install voyager\` would install an unrelated library -- always keep ` +
+  `the \`@ git+…\` part.)`;
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
@@ -446,8 +452,8 @@ export function unresolvableCoreError(failures: ProbeFailure[]): VoyagerError {
       `What was tried: ${tried}\n\n` +
       `This plugin needs bridge schema ${REQUIRED_SCHEMA_VERSION} or newer. ` +
       `Update the core to a compatible commit and reinstall:\n` +
-      `    python -m pip install --upgrade "voyager[all] @ ` +
-      `git+https://github.com/HarryHeYu/sessionFlow.git"\n` +
+      `    python -m pip install --upgrade "sessionflow[all] @ ` +
+      `git+https://github.com/HarryHeYu/sessionFlow.git@${RELEASED_CORE_TAG}"\n` +
       `Then run \`voyager doctor\` to confirm the bridge schema it reports.`);
   }
   // Nothing was found.  The install hint comes last on purpose: the most common
@@ -577,5 +583,35 @@ export function assertCompatible(info: IntegrationInfo): void {
       `sessionFlow bridge schema ${info.schema_version} is older than the ` +
       `${REQUIRED_SCHEMA_VERSION} this plugin needs. Update the core to ` +
       `${REQUIRED_CORE_REF} or newer:`, CORE_INSTALL_HINT);
+  }
+}
+
+/**
+ * Refuse an optional parameter the core does not advertise.
+ *
+ * `integration_info.capabilities` keeps the op list and adds param-level tokens
+ * for optional parameters (`continue_context.delta`, `current_work.delta`,
+ * `search.thread_id`).  An older core simply omits the tokens; sending the
+ * parameter anyway would surface a raw Python "unexpected keyword argument"
+ * string, so the plugin checks first and names the missing capability.
+ */
+export async function requireCapability(
+  capability: string,
+  what: string,
+  opts: BridgeOptions = {},
+): Promise<void> {
+  const info = await integrationInfo(opts);
+  const caps = Array.isArray(info.capabilities) ? info.capabilities : [];
+  if (!caps.includes(capability)) {
+    // Do not point at the released core here: these optional parameters are
+    // R35 candidate capabilities and are deliberately NOT in v1.8.1.  Reusing
+    // CORE_INSTALL_HINT would tell the caller to install a core that fails the
+    // same check again.
+    throw new VoyagerError('INCOMPATIBLE',
+      `the sessionFlow core does not support ${what}: it does not advertise ` +
+      `the '${capability}' capability.`,
+      `The released Core ${RELEASED_CORE_TAG} does not include this optional ` +
+      `parameter. Use a Core build that advertises '${capability}' (the R35 ` +
+      `candidate does), or omit the parameter and keep the normal behaviour.`);
   }
 }

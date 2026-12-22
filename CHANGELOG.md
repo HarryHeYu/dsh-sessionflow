@@ -5,6 +5,17 @@ release is in `docs/release-<version>.md`.
 
 ## [Unreleased]
 
+### Added
+
+- R35: `sessionflow_continue` and `sessionflow_current_work` accept an optional `delta: true` parameter that forwards Core's checkpoint-based delta continuation (`continue_context.delta` / `current_work.delta` capability tokens). The plugin stays a pass-through: the Core's `plan` still owns requested/effective context mode and fallback reason, and an older Core without the capability is refused with a clear `INCOMPATIBLE` error before any op is sent. When `delta` is omitted, the wire params are unchanged.
+- R35: `sessionflow_search` accepts an optional `thread_id` filter (capability `search.thread_id`) to search only the sessions attached to a WorkThread; an unknown thread matches nothing. No new tool, required parameter or Bridge schema change (still seven tools, schema `1`).
+
+### Fixed
+
+- R35: the install hints (`CORE_INSTALL_HINT` and the upgrade hint) and both READMEs now name the `sessionflow` distribution (`sessionflow[all] @ git+…@v1.8.1`) and pin Core `v1.8.1`. `voyager[all] @ git+…` is rejected by modern pip with "inconsistent name" (metadata name is `sessionflow`) and falls through to the unrelated PyPI `voyager`.
+- R35: a missing optional capability no longer recommends installing released Core `v1.8.1`, which does not advertise the R35 capability tokens. The error now says to use a Core build that advertises the capability or omit the parameter; the general missing-core install hint is unchanged.
+- `sessionflow_continue` and `sessionflow_current_work` now refuse ambiguous actionable requests with `context_authority: "DISAMBIGUATION"`. `sessionflow_continue` returns only candidates/default reason/plan (no `bundle`, no `preview_bundle`); `sessionflow_current_work` drops the default thread's `checkpoint_summary`, `thread`, `members`, `lease`, `scope` and `continuation`. Explicit selectors, invalid-selector errors and unambiguous calls are unchanged; no tool parameter, count, Bridge schema or Core API changed. This supersedes the R32-A.1 `NON_AUTHORITATIVE_PREVIEW` projection.
+
 ### Changed
 
 - Verification claims now distinguish the historical six-tool DSH live runs from the current seven-tool surface, and cross-agent continuation claims are bounded to synthetic/real-format fixtures and R16 WorkBuddy A→B/C. No Bridge/schema/tool behaviour changed.

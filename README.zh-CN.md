@@ -21,7 +21,7 @@ Codex、Claude Code 等受支持 Agent 中做过的工作。
 | **当前版本** | [v1.4.1](https://github.com/HarryHeYu/dsh-sessionflow/releases/tag/v1.4.1) · DSH 0.1.5-rc.3 / 0.2.0-rc.2 / 0.2.1-alpha.4 / 0.2.1-rc.5 / 0.2.2-alpha.2（工具调用已跑通）· Node ≥ 22.19 · bridge schema 1 |
 | **已知限制** | 由 Agent 发起的 native resume **尚未**验证 —— 见 [验证状态](#验证状态) |
 
-> **已发布：** Plugin 1.4.1 与 Core `v1.8.0` / `v1.7.0` / `v1.6.4` / `v1.6.3` / `v1.6.2` / `v1.6.1` / `v1.6.0` 配套支持可选的 `repo` 参数；在 Core `v1.5.0` 上该参数会返回清晰的 `INCOMPATIBLE`。下面的安装命令固定到已发布的 `v1.4.1` Tag 与当前 Core `v1.8.0` 版本。
+> **已发布：** Plugin 1.4.1 与 Core `v1.8.1` / `v1.8.0` / `v1.7.0` / `v1.6.4` / `v1.6.3` / `v1.6.2` / `v1.6.1` / `v1.6.0` 配套支持可选的 `repo` 参数；在 Core `v1.5.0` 上该参数会返回清晰的 `INCOMPATIBLE`。下面的安装命令固定到已发布的 `v1.4.1` Tag 与当前 Core `v1.8.1` 版本。
 
 不是"又一个 session 管理器"，而是把 sessionFlow 的接续层以七个 tool 的形式提供给 DSH。
 
@@ -78,7 +78,7 @@ sessionFlow core 才能回答任何问题。本插件不会引入第三个。
 
 | | 来自哪里 | 安装 |
 |---|---|---|
-| **核心** — sessionFlow | **GitHub tag**；不在 PyPI | `pipx install "voyager[all] @ git+…@v1.8.0"` |
+| **核心** — sessionFlow | **GitHub tag**；不在 PyPI | `pipx install "sessionflow[all] @ git+…@v1.8.1"` |
 | **插件** — 本仓库 | **DSH 的插件机制**；不在 npm | `dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#v1.4.1` |
 
 先装核心：没有它，七个工具照样注册，但每次调用都会失败并指名缺的那个二进制。
@@ -94,8 +94,8 @@ sessionFlow core 才能回答任何问题。本插件不会引入第三个。
 
 ```sh
 # 1. 核心（pin 到本插件版本实测过的发布 tag）
-pipx install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.0"
-voyager --version     # 应当输出 1.8.0
+pipx install "sessionflow[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.1"
+voyager --version     # 应当输出 1.8.1
 voyager scan
 voyager doctor        # 确认核心能跑，并报告 bridge schema 1
 
@@ -116,7 +116,7 @@ commit；重新裸 `add` 则会漂到 `main` 的当前状态。
 dsh plugin --profile web add github:HarryHeYu/dsh-sessionflow#main
 ```
 
-没有 `pipx`？`python -m pip install "voyager[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.0"`
+没有 `pipx`？`python -m pip install "sessionflow[all] @ git+https://github.com/HarryHeYu/sessionFlow.git@v1.8.1"`
 也可以。用 `python -m pip` 是有意的：Windows 上 `pip` 常常不在 `PATH` 里，而 `python` 在。
 
 pnpm 默认**不允许** git 来源的包执行构建脚本，所以第一次 `add` 会停下并打印
@@ -172,6 +172,15 @@ dsh --profile web --dump-config | grep dsh-sessionflow
 
 当 Core 提供时，`sessionflow_current_work` 还会原样透传加性 `checkpoint_summary` 与 `plan` 字段，`sessionflow_continue` 透传 `plan`。这些是 Core 的只读 canonical 投影，插件不会重新计算；Bridge schema 仍是 `1`，tool 数量仍是七个，additive 字段不触发 Plugin 版本 bump。
 
+R35 在现有 tool 上新增两个可选、带能力门禁的参数（不新增 tool、不新增必填参数、Bridge schema 仍为 `1`）：
+
+- `sessionflow_continue` 与 `sessionflow_current_work` 接受 `delta: true`，向 Core 请求基于 checkpoint 的增量上下文。插件只在显式请求、且 Core 在 `integration-info` 中声明 `continue_context.delta` / `current_work.delta` 能力时才转发 `delta: true`；旧 Core 会收到清晰的 `INCOMPATIBLE` 错误，而不是 Python 关键字错误。请求/实际上下文模式与回退原因仍由 Core 的 `plan` 负责——无法使用 frontier 时返回 full 并给出原因，不会静默声称 delta 生效。
+- `sessionflow_search` 接受 `thread_id`，只搜索该 WorkThread 关联的会话（能力 `search.thread_id`）。未知线程匹配为空；它是过滤器，不是选择器。
+
+未传 `delta` / `thread_id` 时，发给 Core 的请求参数与之前逐字节一致。
+
+当仓库有多条 active WorkThread 且 `sessionflow_continue` 未传 `thread_id`/`session_id` 时，插件会以 `context_authority: "DISAMBIGUATION"` 拒绝该可执行接续请求：只返回候选选择元数据（`thread_candidates`、可选 `candidates_truncated`、`thread_default_reason`）与 Core 的 canonical 拒绝 `plan`，不返回 `bundle`、`preview_bundle` 或被扣留的 bundle 元数据。歧义的 `sessionflow_current_work` 同样返回 `context_authority: "DISAMBIGUATION"` 及 `repo`、`has_thread`、候选与 plan，并移除默认线程的 `continuation`、`checkpoint_summary`、`thread`、`members`、`lease`、`scope` 与 `session`。传入 `thread_id` 或 `session_id` 可获得正常上下文。Core API 自身的只读预览契约不变，显式预览面仍可用；这只是结构化暴露边界，不保证模型一定会遵守拒绝提示。
+
 ### 第七个 tool：`sessionflow_evidence_verify`
 
 v1.3.0 新增（核心 `v1.5.0` 提供加性 `evidence_verify` API op；插件仍是薄的
@@ -194,9 +203,8 @@ tool 原样透传该 dict。
 一个项目可以同时有多条 active WorkThread（两条工作线，或者一条被关闭后又重开的）。
 这些 tool **不会**替你选：
 
-* `sessionflow_current_work` 会返回 `thread_ambiguous: true`，在 `thread_candidates`
-  里列出全部候选（`id` / `title` / `updated_at` / `goal`），同时仍把最近活动的那条放在
-  `thread` 里 —— 并由 `thread_default_reason` 标明这是**默认**，因为活动时间不是你的决定；
+* `sessionflow_current_work` 会返回 `thread_ambiguous: true` 与 `context_authority: "DISAMBIGUATION"`，在 `thread_candidates` 里列出全部候选（`id` / `title` / `updated_at` / `goal`），并返回 canonical 拒绝 `plan`；它不再返回最近活动默认线程的 `checkpoint_summary`、`thread`、`members`、`lease`、`scope` 或 `continuation`；
+* `sessionflow_continue` 对歧义可执行请求同样拒绝：只给候选、`thread_default_reason` 与拒绝 `plan`，不返回默认 `bundle` 或 `preview_bundle`；
 * `sessionflow_continue` 与 `sessionflow_merge` 接受 `thread_id`，Agent 可以把你选的那条传进去；
 * 只有一条线程时不会多出任何字段；`thread_id` 不存在时会被如实报告，而不是悄悄换成别的线程。
 
@@ -223,7 +231,7 @@ tool 原样透传该 dict。
 
 ## 兼容性
 
-**两个仓库各自独立发版**——插件 `1.4.1` 与核心 `v1.8.0` 配套，并兼容 `v1.7.0`、`v1.6.4`、`v1.6.3`、`v1.6.2` 和 `v1.6.1`；
+**两个仓库各自独立发版**——插件 `1.4.1` 与核心 `v1.8.1` 配套，并兼容 `v1.8.0`、`v1.7.0`、`v1.6.4`、`v1.6.3`、`v1.6.2` 和 `v1.6.1`；
 上一版组合是插件 `1.3.0` 配核心 `v1.5.0`，版本号不需要相同。真正约束它们的是 **bridge schema**：插件在 `src/bridge.ts`
 里声明 `REQUIRED_SCHEMA_VERSION`，核心在 `voyager integration-info --json` 里报告它。
 第七个 tool 需要核心 `v1.5.0` 的 `evidence_verify` op；原有六个 tool 在更早的
@@ -231,7 +239,7 @@ tool 原样透传该 dict。
 
 | 插件 | 核心 | bridge schema |
 |---|---|---|
-| **1.4.1** | `v1.8.0`、`v1.7.0`、`v1.6.4`、`v1.6.3`、`v1.6.2`、`v1.6.1`、`v1.6.0`，或不用 `repo` 时的 `v1.5.0` | 1 |
+| **1.4.1** | `v1.8.1`、`v1.8.0`、`v1.7.0`、`v1.6.4`、`v1.6.3`、`v1.6.2`、`v1.6.1`、`v1.6.0`，或不用 `repo` 时的 `v1.5.0` | 1 |
 | **1.4.0** | `v1.6.2`、`v1.6.1`、`v1.6.0`，或不用 `repo` 时的 `v1.5.0` | 1 |
 | 1.3.0 | `v1.5.0` | 1 |
 | 1.2.0 | `v1.3.1` | 1 |
@@ -241,8 +249,8 @@ tool 原样透传该 dict。
 对着真实核心和临时索引）。模型**自主选择**工具曾在历史 **six-tool surface** 的真实回合中被观察到；当前七工具 surface 只有非模型验证，没有真实 Agent 可见性证据，也**没有**可重复的端到端套件——见[验证状态](#验证状态)和 [canonical verification matrix](https://github.com/HarryHeYu/sessionFlow/blob/main/docs/verification-matrix.md)。
 
 
-> 核心 **v1.8.0 是当前发布版本**，也是下面安装命令实际安装的版本。当前组合是插件
-> **v1.4.1** 配核心 **v1.8.0**；插件 v1.4.1 仍兼容核心 v1.7.0、v1.6.4、v1.6.3、v1.6.2 和 v1.6.1；`repo` 参数需要
+> 核心 **v1.8.1 是当前发布版本**，也是下面安装命令实际安装的版本。当前组合是插件
+> **v1.4.1** 配核心 **v1.8.1**；插件 v1.4.1 仍兼容核心 v1.8.0、v1.7.0、v1.6.4、v1.6.3、v1.6.2 和 v1.6.1；`repo` 参数需要
 > 核心 v1.6.0 或更新版本。第七个 tool 需要核心 v1.5.0 的 `evidence_verify` op。
 > `0.2.1-rc.5`（`next`）与 `0.2.2-alpha.2`（`alpha`）两个渠道 1.2.0 已接纳。
 > 历史说明：核心 **v1.3.1**（相对 v1.3.0 为增量）在交接包文本里加入证据引用、
