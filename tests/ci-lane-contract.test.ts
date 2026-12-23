@@ -31,7 +31,7 @@ test('the workflow separates released-core and core-main lanes', () => {
   assert.match(workflow, /CORE_LANE: main/);
   assert.match(workflow, /EXPECTED_CORE_REF: v1\.8\.0/);
   assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.0/);
-  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.9\.0/,
+  assert.match(workflow, /EXPECTED_CORE_VERSION: 1\.8\.1/,
     'the main lane must expect the current Core main version');
   assert.match(workflow, /EXPECTED_SCHEMA: "1"/);
   assert.match(workflow, /ref: \$\{\{ env\.EXPECTED_CORE_REF \}\}/,
@@ -41,7 +41,7 @@ test('the workflow separates released-core and core-main lanes', () => {
 test('Windows cold-start uses both Core lanes and a spaces path', () => {
   assert.match(workflow, /name: windows cold-start \(\$\{\{ matrix\.label \}\}\)/);
   assert.match(workflow, /core_ref: v1\.8\.0, core_version: 1\.8\.0, label: released-core/);
-  assert.match(workflow, /core_ref: main, core_version: 1\.9\.0, label: core-main/);
+  assert.match(workflow, /core_ref: main, core_version: 1\.8\.1, label: core-main/);
   assert.match(workflow, /session flow test/,
     'Windows scratch must include a path with spaces');
   assert.match(workflow, /cold-start-windows\.mjs/);
@@ -59,7 +59,7 @@ test('Windows cold-start uses both Core lanes and a spaces path', () => {
 
 test('compatibility contract is machine-readable without a new protocol file', () => {
   assert.equal(pkg.version, '1.5.0');
-  assert.match(readme, /Core v1\.9\.0 is the current released Core/);
+  assert.match(readme, /Core v1\.8\.1 is the current released Core/);
   assert.match(bridge, /REQUIRED_SCHEMA_VERSION\s*=\s*1/);
   assert.equal(existsSync(join(REPO, 'tests', 'core-compatibility.test.ts')), true);
   for (const name of [

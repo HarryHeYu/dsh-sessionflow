@@ -24,8 +24,8 @@ const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
 // The newest published tag/Release, not the version being prepared. On a
 // candidate tree package.json is ahead of this; the pre-tag patch flips
 // both install pins and this constant together with the version bump.
-const PUBLISHED_RELEASE = '1.5.0';
-const RECOMMENDED_CORE_RELEASE = '1.9.0';
+const PUBLISHED_RELEASE = '1.4.1';
+const RECOMMENDED_CORE_RELEASE = '1.8.1';
 
 /** Lines are CRLF in EN and LF in ZH; never let that leak into an assertion. */
 function lines(s: string): string[] {
@@ -61,7 +61,7 @@ function currentRelease(s: string, marker: RegExp): string {
 
 /** Current-state claim only; historical compatibility rows are not parsed. */
 function recommendedCore(s: string): string | undefined {
-  const m = /(?:plugin|插件)\s+`1\.5\.0`\s+(?:pairs with Core|与核心)\s+`v(\d+\.\d+\.\d+)`/.exec(s);
+  const m = /(?:plugin|插件)\s+`1\.4\.1`\s+(?:pairs with Core|与核心)\s+`v(\d+\.\d+\.\d+)`/.exec(s);
   return m?.[1];
 }
 
@@ -140,10 +140,10 @@ test('install examples pin a version, not a moving branch', () => {
     for (const m of s.matchAll(/sessionFlow\.git@v(\d+\.\d+\.\d+)/g)) pins.add(m[1]);
   }
   assert.ok(pins.size > 0, 'at least one install example must pin a tag');
-  // Core v1.9.0 is the current released stable tag. Plugin v1.5.0 remains
-  // compatible with v1.8.1 and older, but publish-facing install examples
+  // Core v1.8.1 is the current released stable tag. Plugin v1.4.1 remains
+  // compatible with v1.6.2 and v1.6.1, but publish-facing install examples
   // must pin the current released tag, not an older tag or a moving branch.
-  assert.deepEqual([...pins].sort(), ['1.9.0']);
+  assert.deepEqual([...pins].sort(), ['1.8.1']);
 });
 
 test('the header names the published plugin release, not an untagged candidate', () => {

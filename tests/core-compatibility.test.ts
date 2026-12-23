@@ -31,7 +31,7 @@ import {
 
 const RUN = process.env['SESSIONFLOW_CORE_CONTRACT'] === '1';
 const LANE = process.env['CORE_LANE'] ?? 'released';
-const EXPECTED_VERSION = process.env['EXPECTED_CORE_VERSION'] ?? '1.9.0';
+const EXPECTED_VERSION = process.env['EXPECTED_CORE_VERSION'] ?? '1.8.1';
 const EXPECTED_SCHEMA = Number(process.env['EXPECTED_SCHEMA'] ?? '1');
 const PYTHON = process.env['VOYAGER_PYTHON'] ?? 'python';
 
