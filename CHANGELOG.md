@@ -5,23 +5,25 @@ release is in `docs/release-<version>.md`.
 
 ## [Unreleased]
 
-### Added
-
-- R35: `sessionflow_continue` and `sessionflow_current_work` accept an optional `delta: true` parameter that forwards Core's checkpoint-based delta continuation (`continue_context.delta` / `current_work.delta` capability tokens). The plugin stays a pass-through: the Core's `plan` still owns requested/effective context mode and fallback reason, and an older Core without the capability is refused with a clear `INCOMPATIBLE` error before any op is sent. When `delta` is omitted, the wire params are unchanged.
-- R35: `sessionflow_search` accepts an optional `thread_id` filter (capability `search.thread_id`) to search only the sessions attached to a WorkThread; an unknown thread matches nothing. No new tool, required parameter or Bridge schema change (still seven tools, schema `1`).
-
-### Fixed
-
-- R35: the install hints (`CORE_INSTALL_HINT` and the upgrade hint) and both READMEs now name the `sessionflow` distribution (`sessionflow[all] @ git+…@v1.8.1`) and pin Core `v1.8.1`. `voyager[all] @ git+…` is rejected by modern pip with "inconsistent name" (metadata name is `sessionflow`) and falls through to the unrelated PyPI `voyager`.
-- R35: a missing optional capability no longer recommends installing released Core `v1.8.1`, which does not advertise the R35 capability tokens. The error now says to use a Core build that advertises the capability or omit the parameter; the general missing-core install hint is unchanged.
-- `sessionflow_continue` and `sessionflow_current_work` now refuse ambiguous actionable requests with `context_authority: "DISAMBIGUATION"`. `sessionflow_continue` returns only candidates/default reason/plan (no `bundle`, no `preview_bundle`); `sessionflow_current_work` drops the default thread's `checkpoint_summary`, `thread`, `members`, `lease`, `scope` and `continuation`. Explicit selectors, invalid-selector errors and unambiguous calls are unchanged; no tool parameter, count, Bridge schema or Core API changed. This supersedes the R32-A.1 `NON_AUTHORITATIVE_PREVIEW` projection.
+## [1.5.0] — 2026-12-23
 
 ### Changed
 
-- Verification claims now distinguish the historical six-tool DSH live runs from the current seven-tool surface, and cross-agent continuation claims are bounded to synthetic/real-format fixtures and R16 WorkBuddy A→B/C. No Bridge/schema/tool behaviour changed.
-- Additive optional core metadata is now declared on `sessionflow_current_work` (`checkpoint_summary`, `plan`) and `sessionflow_continue` (`plan`). Values are passed through verbatim; no planner/checkpoint logic is implemented in the plugin. Seven tools, Bridge schema 1 and version 1.4.1 are unchanged.
+- **An ambiguous request returns no default context.** When a repository has more than one active WorkThread and no `thread_id` / `session_id` was given, `sessionflow_continue` and `sessionflow_current_work` answer with `context_authority: "DISAMBIGUATION"`, the candidate threads, the default reason and the refused plan. `sessionflow_continue` returns no `bundle`; `sessionflow_current_work` no longer returns the default thread's `continuation`, `checkpoint_summary`, `thread`, `members`, `lease` or `scope`. In v1.4.1 both tools also returned the most recently active thread's context, labelled as a default. **Migration:** read `thread_candidates` and call again with the `thread_id` (or `session_id`) you mean. Explicit selectors, invalid-selector errors and unambiguous calls are unchanged; no tool parameter, tool count, Bridge schema or Core op changed.
+- Verification claims now distinguish the historical six-tool DSH live runs from the current seven-tool surface, and cross-agent continuation claims are bounded to synthetic/real-format fixtures and the WorkBuddy A→B/C runs. No Bridge/schema/tool behaviour changed.
+- Additive optional Core metadata is declared on `sessionflow_current_work` (`checkpoint_summary`, `plan`) and `sessionflow_continue` (`plan`). Values are passed through verbatim; no planner/checkpoint logic is implemented in the plugin.
+- Landing pages identify this repository as the DSH integration for sessionFlow, link the public causal demo, and scope local/no-telemetry wording to the core and plugin rather than the configured model provider. Historical live-verification documents carry a current-status banner.
+- Cumulative with Core v1.9.0: Core adds storage operations (data directory precedence, read-only diagnostics, watcher lock/backoff and opt-in Codex diff writes off by default). Those are Core-only; this Plugin's seven tools, Bridge schema `1` and required parameters are unchanged.
 
-- Landing pages now identify this repository as the DSH integration for sessionFlow, link the public causal demo, and scope local/no-telemetry wording to the core and plugin rather than the configured model provider. Historical live-verification documents now carry a current-status banner.
+### Added
+
+- `delta: true` on `sessionflow_continue` and `sessionflow_current_work`: checkpoint-based incremental context. The plugin forwards the parameter; the Core's `plan` reports the requested and effective context mode and any fallback reason. An older Core without the capability is refused with an `INCOMPATIBLE` error before any op is sent. When `delta` is omitted, the wire params are unchanged.
+- `thread_id` on `sessionflow_search`: search only the sessions attached to that WorkThread. An unknown thread matches nothing. No new tool, no required parameter, Bridge schema unchanged (still seven tools, schema `1`).
+
+### Fixed
+
+- The install hints (`CORE_INSTALL_HINT` and the upgrade hint) and both READMEs name the `sessionflow` distribution and pin Core `v1.9.0`. `voyager[all] @ git+…` is rejected by modern pip with "inconsistent name" (the metadata name is `sessionflow`) and falls through to the unrelated PyPI `voyager`.
+- A missing optional capability names the Core version that has it (`v1.9.0` or newer) instead of recommending a Core that would fail the same check again.
 
 ## [1.4.1] — 2026-12-01
 

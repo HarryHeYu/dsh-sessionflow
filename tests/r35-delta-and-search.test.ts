@@ -141,7 +141,7 @@ test('R35: continue delta on an old core fails clearly before any op call', asyn
   assert.ok(error instanceof Error, 'expected a capability error');
   assert.match(String(error.message), /does not support delta continuation/i);
   assert.match(String(error.message), /continue_context\.delta/);
-  assert.match(String(error.message), /released Core v1\.8\.1 does not include/i);
+  assert.match(String(error.message), /needs sessionFlow Core v1\.9\.0 or newer/i);
   assert.match(String(error.message), /omit the parameter/i);
   assert.equal(String(error.message).includes('sessionflow[all] @ git+'), false,
     'a capability gap must not tell the caller to install a release that lacks it');
@@ -210,7 +210,7 @@ test('R35: search thread_id forwards only when provided and is capability-gated'
   assert.ok(oldCore.error instanceof Error);
   assert.match(String(oldCore.error.message), /does not support thread-scoped search/i);
   assert.match(String(oldCore.error.message), /search\.thread_id/);
-  assert.match(String(oldCore.error.message), /released Core v1\.8\.1 does not include/i);
+  assert.match(String(oldCore.error.message), /needs sessionFlow Core v1\.9\.0 or newer/i);
   assert.equal(String(oldCore.error.message).includes('sessionflow[all] @ git+'), false);
   assert.equal(oldCore.calls.filter((c) => c.startsWith('search|')).length, 0);
 });

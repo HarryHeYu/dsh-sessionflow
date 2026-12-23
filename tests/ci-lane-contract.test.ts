@@ -58,7 +58,7 @@ test('Windows cold-start uses both Core lanes and a spaces path', () => {
 });
 
 test('compatibility contract is machine-readable without a new protocol file', () => {
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.5.0');
   assert.match(readme, /Core v1\.8\.1 is the current released Core/);
   assert.match(bridge, /REQUIRED_SCHEMA_VERSION\s*=\s*1/);
   assert.equal(existsSync(join(REPO, 'tests', 'core-compatibility.test.ts')), true);

@@ -61,6 +61,14 @@ export const CORE_INSTALL_HINT =
   `\`pip install voyager\` would install an unrelated library -- always keep ` +
   `the \`@ git+…\` part.)`;
 
+/**
+ * The first Core release whose `integration_info` advertises the param-level
+ * capability tokens. A refusal names it so the caller is sent to a Core that
+ * will honour the parameter. This is not {@link RELEASED_CORE_TAG}: that is
+ * the install pin and it moves on its own schedule.
+ */
+export const FIRST_CORE_WITH_CAPABILITY_TOKENS = 'v1.9.0';
+
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 /**
@@ -603,15 +611,14 @@ export async function requireCapability(
   const info = await integrationInfo(opts);
   const caps = Array.isArray(info.capabilities) ? info.capabilities : [];
   if (!caps.includes(capability)) {
-    // Do not point at the released core here: these optional parameters are
-    // R35 candidate capabilities and are deliberately NOT in v1.8.1.  Reusing
-    // CORE_INSTALL_HINT would tell the caller to install a core that fails the
-    // same check again.
+    // Name the first release that has the parameter. Reusing CORE_INSTALL_HINT
+    // would be wrong whenever the install pin lags behind that release: it
+    // would send the caller to a Core that fails this same check again.
     throw new VoyagerError('INCOMPATIBLE',
       `the sessionFlow core does not support ${what}: it does not advertise ` +
       `the '${capability}' capability.`,
-      `The released Core ${RELEASED_CORE_TAG} does not include this optional ` +
-      `parameter. Use a Core build that advertises '${capability}' (the R35 ` +
-      `candidate does), or omit the parameter and keep the normal behaviour.`);
+      `This optional parameter needs sessionFlow Core ` +
+      `${FIRST_CORE_WITH_CAPABILITY_TOKENS} or newer. Upgrade the Core, or ` +
+      `omit the parameter and keep the normal behaviour.`);
   }
 }
