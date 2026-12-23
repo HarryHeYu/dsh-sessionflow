@@ -246,7 +246,7 @@ test('R35: still exactly seven tools; delta/thread_id are optional parameters', 
 
 test('R35: install hint names the sessionflow distribution and current release', () => {
   const source = readFileSync(join(HERE, '..', 'src', 'bridge.ts'), 'utf8');
-  assert.match(source, /RELEASED_CORE_TAG = 'v1\.8\.1'/);
+  assert.match(source, /RELEASED_CORE_TAG = 'v1\.9\.0'/);
   assert.match(source, /sessionflow\[all\] @/);
   assert.equal(source.includes('"voyager[all] @'), false);
 });

@@ -40,7 +40,7 @@ export const REQUIRED_CORE_REF = 'f2a6445';
  * them a nine-op core and a silently broken seventh tool.  Both READMEs and
  * `tests/readme-consistency.test.ts` pin this same tag; keep them in step.
  */
-export const RELEASED_CORE_TAG = 'v1.8.1';
+export const RELEASED_CORE_TAG = 'v1.9.0';
 
 /**
  * The one-line install for a user who does not have the core.  Non-editable and
